@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/Button';
-import { Input } from '../../ui/Input';
+import { FormField } from '../../ui/FormField';
 import { 
   CUSTOM_SECTION_PRESETS, 
   CustomFieldDefinition, 
@@ -14,15 +14,19 @@ import { generateId } from '../../../features/resume/utils/idGenerator';
 interface AddSectionModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onAddSection: (data: { title: string; fields: CustomFieldDefinition[]; defaultEntry?: Record<string, string | string[]> }) => void;
+  onAddSection: (data: { title: string; fields: CustomFieldDefinition[]; defaultEntry?: Record<string, any> }) => void;
 }
 
 const FIELD_TYPE_OPTIONS: { value: CustomFieldType; label: string }[] = [
   { value: 'text', label: 'Short Text' },
-  { value: 'textarea', label: 'Long Text / Description' },
-  { value: 'date', label: 'Date' },
-  { value: 'dateRange', label: 'Date Range' },
-  { value: 'url', label: 'URL / Link' },
+  { value: 'textarea', label: 'Long Text / Paragraph' },
+  { value: 'date', label: 'Date (Calendar Picker)' },
+  { value: 'dateRange', label: 'Date Range (Text)' },
+  { value: 'number', label: 'Number' },
+  { value: 'email', label: 'Email Address' },
+  { value: 'tel', label: 'Phone Number' },
+  { value: 'url', label: 'URL / Web Link' },
+  { value: 'checkbox', label: 'Checkbox (Yes / No)' },
   { value: 'location', label: 'Location' },
   { value: 'bullets', label: 'Bullet List' },
 ];
@@ -125,10 +129,11 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
 
         {/* Section Title Input */}
         <div>
-          <Input
+          <FormField
+            type="text"
             label="Section Name"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(val) => setTitle(val)}
             placeholder="e.g. Awards, Publications, Certifications"
             required
           />

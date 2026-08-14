@@ -7,8 +7,8 @@ export const initialResume: ResumeData = {
     location: 'Aethelgard City, West Sector',
     phone: '+1 (555) 839-2041',
     email: 'damian.mercer.dev@example.org',
-    linkedin: 'linkedin.com/in/damianmercer',
-    github: 'github.com/damianmercer',
+    linkedin: 'https://linkedin.com/in/damianmercer',
+    github: 'https://github.com/damianmercer',
   },
   education: [
     {
@@ -37,8 +37,8 @@ export const initialResume: ResumeData = {
       companyDescription: 'distributed telemetry platform',
       location: 'Silverstone Technopark',
       position: 'Junior Systems Developer',
-      startDate: 'Jan 2024',
-      endDate: 'Present',
+      startDate: '2024-01-01',
+      endDate: '',
       isCurrent: true,
       highlights: [
         'Engineered event-driven microservices in Go and TypeScript serving 45,000+ daily active streams, cutting telemetry processing latency by 35%',
@@ -51,8 +51,8 @@ export const initialResume: ResumeData = {
       company: 'AURORA CLOUD LABS',
       location: 'Port Vesper, Orion Region',
       position: 'Software Development Intern',
-      startDate: 'Jun 2022',
-      endDate: 'Dec 2023',
+      startDate: '2022-06-01',
+      endDate: '2023-12-31',
       isCurrent: false,
       highlights: [
         'Refactored legacy monolithic API services into modular microservices in Node.js, reducing server memory footprint by 30%',
@@ -87,8 +87,8 @@ export const initialResume: ResumeData = {
       organization: 'ASSOCIATION OF COMPUTING PIONEERS (ACP)',
       location: 'Aethelgard City',
       role: 'Technical Director',
-      startDate: 'Aug 2022',
-      endDate: 'May 2024',
+      startDate: '2022-08-01',
+      endDate: '2024-05-31',
       isCurrent: false,
       highlights: [
         'Organized 12 hands-on software development workshops and a 48-hour algorithmic hackathon for 320+ collegiate participants',
@@ -100,8 +100,8 @@ export const initialResume: ResumeData = {
       organization: 'OPEN ALGORITHM GUILD',
       location: 'Aethelgard City',
       role: 'Lead Competitor',
-      startDate: 'Jun 2021',
-      endDate: 'May 2024',
+      startDate: '2021-06-01',
+      endDate: '2024-05-31',
       isCurrent: false,
       highlights: [
         'Represented the institute in inter-collegiate algorithmic programming competitions, ranking in the top 8% nationally across 150+ teams',

@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/Button';
-import { Input } from '../../ui/Input';
+import { FormField } from '../../ui/FormField';
 import { 
   CustomFieldDefinition, 
   CustomFieldType,
@@ -19,10 +19,14 @@ interface EditSectionSchemaModalProps {
 
 const FIELD_TYPE_OPTIONS: { value: CustomFieldType; label: string }[] = [
   { value: 'text', label: 'Short Text' },
-  { value: 'textarea', label: 'Long Text / Description' },
-  { value: 'date', label: 'Date' },
-  { value: 'dateRange', label: 'Date Range' },
-  { value: 'url', label: 'URL / Link' },
+  { value: 'textarea', label: 'Long Text / Paragraph' },
+  { value: 'date', label: 'Date (Calendar Picker)' },
+  { value: 'dateRange', label: 'Date Range (Text)' },
+  { value: 'number', label: 'Number' },
+  { value: 'email', label: 'Email Address' },
+  { value: 'tel', label: 'Phone Number' },
+  { value: 'url', label: 'URL / Web Link' },
+  { value: 'checkbox', label: 'Checkbox (Yes / No)' },
   { value: 'location', label: 'Location' },
   { value: 'bullets', label: 'Bullet List' },
 ];
@@ -80,10 +84,11 @@ export const EditSectionSchemaModal: React.FC<EditSectionSchemaModalProps> = ({
       <form onSubmit={handleSubmit} className="space-y-4">
         {/* Section Title Input */}
         <div>
-          <Input
+          <FormField
+            type="text"
             label="Section Name"
             value={title}
-            onChange={(e) => setTitle(e.target.value)}
+            onChange={(val) => setTitle(val)}
             placeholder="Section Name"
             required
           />

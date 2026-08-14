@@ -1,6 +1,6 @@
 import React from 'react';
 import { useResumeStore } from '../../../features/resume/store/resumeStore';
-import { Input } from '../../ui/Input';
+import { FormField } from '../../ui/FormField';
 
 export const PersonalInfoSection: React.FC = () => {
   const personalInfo = useResumeStore((state) => state.resumeData.personalInfo);
@@ -8,51 +8,56 @@ export const PersonalInfoSection: React.FC = () => {
 
   return (
     <div className="space-y-3">
-      <Input
+      <FormField
+        type="text"
         label="Full Name"
         placeholder="e.g. JUAN DELA CRUZ"
         value={personalInfo.fullName}
-        onChange={(e) => setPersonalInfo({ fullName: e.target.value })}
+        onChange={(val) => setPersonalInfo({ fullName: val })}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <Input
+        <FormField
+          type="text"
           label="Location"
           placeholder="e.g. Quezon City, Metro Manila"
           value={personalInfo.location}
-          onChange={(e) => setPersonalInfo({ location: e.target.value })}
+          onChange={(val) => setPersonalInfo({ location: val })}
         />
 
-        <Input
+        <FormField
+          type="tel"
           label="Phone Number"
           placeholder="e.g. +63 917 123 4567"
           value={personalInfo.phone}
-          onChange={(e) => setPersonalInfo({ phone: e.target.value })}
+          onChange={(val) => setPersonalInfo({ phone: val })}
         />
       </div>
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
-        <Input
-          label="Email Address"
+        <FormField
           type="email"
+          label="Email Address"
           placeholder="e.g. juan.delacruz@gmail.com"
           value={personalInfo.email}
-          onChange={(e) => setPersonalInfo({ email: e.target.value })}
+          onChange={(val) => setPersonalInfo({ email: val })}
         />
 
-        <Input
+        <FormField
+          type="url"
           label="LinkedIn Profile"
-          placeholder="e.g. linkedin.com/in/juandelacruz"
+          placeholder="e.g. https://linkedin.com/in/juandelacruz"
           value={personalInfo.linkedin}
-          onChange={(e) => setPersonalInfo({ linkedin: e.target.value })}
+          onChange={(val) => setPersonalInfo({ linkedin: val })}
         />
       </div>
 
-      <Input
+      <FormField
+        type="url"
         label="GitHub / Portfolio Link"
-        placeholder="e.g. github.com/juandelacruz"
+        placeholder="e.g. https://github.com/juandelacruz"
         value={personalInfo.github}
-        onChange={(e) => setPersonalInfo({ github: e.target.value })}
+        onChange={(val) => setPersonalInfo({ github: val })}
       />
     </div>
   );

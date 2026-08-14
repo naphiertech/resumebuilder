@@ -2,8 +2,9 @@ import React from 'react';
 import { useResumeStore } from '../../../features/resume/store/resumeStore';
 import { RepeatableSection } from '../RepeatableSection';
 import { BulletListEditor } from '../BulletListEditor';
-import { Input } from '../../ui/Input';
+import { FormField } from '../../ui/FormField';
 import { ActivityEntry } from '../../../features/resume/types/resume';
+import { formatResumeDateRange, validateDateRange, toInputDateFormat } from '../../../features/resume/utils/dateUtils';
 
 export const ActivitiesSection: React.FC = () => {
   const activities = useResumeStore((state) => state.resumeData.activities);
@@ -23,11 +24,7 @@ export const ActivitiesSection: React.FC = () => {
       onDelete={deleteActivity}
       onReorder={reorderActivities}
       getSummary={(item) => {
-        const dateRange = item.isCurrent
-          ? `${item.startDate ? item.startDate + ' – ' : ''}Present`
-          : item.startDate && item.endDate
-          ? `${item.startDate} – ${item.endDate}`
-          : item.startDate || item.endDate || '';
+        const dateRange = formatResumeDateRange(item.startDate, item.endDate, item.isCurrent);
 
         return {
           title: item.organization || '(Untitled Organization)',
@@ -35,56 +32,84 @@ export const ActivitiesSection: React.FC = () => {
           meta: dateRange || item.location,
         };
       }}
-      renderForm={(item) => (
-        <div className="space-y-2.5">
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
-            <div className="sm:col-span-2">
-              <Input
-                label="Organization / Club"
-                placeholder="e.g. GOOGLE DEVELOPER STUDENT CLUB (GDSC)"
-                value={item.organization}
-                onChange={(e) => updateActivity(item.id, { organization: e.target.value })}
+      renderForm={(item) => {
+        const dateValidationError = validateDateRange(item.startDate, item.endDate, item.isCurrent);
+        const formattedStartInput = toInputDateFormat(item.startDate);
+        const formattedEndInput = toInputDateFormat(item.endDate);
+
+        return (
+          <div className="space-y-2.5">
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
+              <div className="sm:col-span-2">
+                <FormField
+                  type="text"
+                  label="Organization / Club"
+                  placeholder="e.g. GOOGLE DEVELOPER STUDENT CLUB (GDSC)"
+                  value={item.organization}
+                  onChange={(val) => updateActivity(item.id, { organization: val })}
+                />
+              </div>
+              <FormField
+                type="text"
+                label="Location"
+                placeholder="e.g. Quezon City"
+                value={item.location}
+                onChange={(val) => updateActivity(item.id, { location: val })}
               />
             </div>
-            <Input
-              label="Location"
-              placeholder="e.g. Quezon City"
-              value={item.location}
-              onChange={(e) => updateActivity(item.id, { location: e.target.value })}
-            />
-          </div>
 
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <Input
-              label="Role / Title"
-              placeholder="e.g. Tech Lead"
-              value={item.role}
-              onChange={(e) => updateActivity(item.id, { role: e.target.value })}
-            />
-            <div className="grid grid-cols-2 gap-1.5">
-              <Input
-                label="Start Date"
-                placeholder="e.g. Aug 2022"
-                value={item.startDate}
-                onChange={(e) => updateActivity(item.id, { startDate: e.target.value })}
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
+              <FormField
+                type="text"
+                label="Role / Title"
+                placeholder="e.g. Tech Lead"
+                value={item.role}
+                onChange={(val) => updateActivity(item.id, { role: val })}
               />
-              <Input
-                label="End Date"
-                placeholder={item.isCurrent ? 'Present' : 'e.g. May 2024'}
-                value={item.isCurrent ? 'Present' : item.endDate}
-                onChange={(e) => updateActivity(item.id, { endDate: e.target.value })}
-              />
+              <div className="space-y-1">
+                <div className="grid grid-cols-2 gap-1.5">
+                  <FormField
+                    type="date"
+                    label="Start Date"
+                    value={formattedStartInput}
+                    onChange={(val) => updateActivity(item.id, { startDate: val })}
+                    error={dateValidationError ? dateValidationError : undefined}
+                  />
+                  <FormField
+                    type="date"
+                    label="End Date"
+                    disabled={Boolean(item.isCurrent)}
+                    value={item.isCurrent ? '' : formattedEndInput}
+                    onChange={(val) => updateActivity(item.id, { endDate: val })}
+                    placeholder={item.isCurrent ? 'Present' : undefined}
+                    error={dateValidationError && !item.isCurrent ? dateValidationError : undefined}
+                  />
+                </div>
+                <div className="pt-0.5">
+                  <FormField
+                    type="checkbox"
+                    label="I am currently active here"
+                    value={Boolean(item.isCurrent)}
+                    onChange={(checked) => {
+                      updateActivity(item.id, {
+                        isCurrent: checked,
+                        endDate: checked ? '' : item.endDate,
+                      });
+                    }}
+                  />
+                </div>
+              </div>
             </div>
-          </div>
 
-          <BulletListEditor
-            label="Activities & Contributions"
-            bullets={item.highlights || []}
-            onChange={(highlights) => updateActivity(item.id, { highlights })}
-            placeholder="e.g. Organized 10+ hands-on coding workshops and a 3-day hackathon..."
-          />
-        </div>
-      )}
+            <BulletListEditor
+              label="Activities & Contributions"
+              bullets={item.highlights || []}
+              onChange={(highlights) => updateActivity(item.id, { highlights })}
+              placeholder="e.g. Organized 10+ hands-on coding workshops and a 3-day hackathon..."
+            />
+          </div>
+        );
+      }}
     />
   );
 };

@@ -8,6 +8,7 @@ import {
   Packer,
 } from 'docx';
 import { ResumeData, DEFAULT_SECTION_ORDER, CustomSection } from '../../../features/resume/types/resume';
+import { formatResumeDate, formatResumeDateRange } from '../../../features/resume/utils/dateUtils';
 
 export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => {
   const { personalInfo, education, workExperience, projects, activities, additional, customSections } = data;
@@ -116,6 +117,7 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
 
       // Line 2: Degree + Year
       if (edu.degree || edu.year) {
+        const formattedYear = formatResumeDate(edu.year);
         children.push(
           new Paragraph({
             tabStops: [{ type: TabStopType.RIGHT, position: RIGHT_TAB_POS }],
@@ -126,10 +128,10 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
                 font: FONT_FAMILY,
                 size: 21,
               }),
-              ...(edu.year
+              ...(formattedYear
                 ? [
                     new TextRun({
-                      text: `\t${edu.year}`,
+                      text: `\t${formattedYear}`,
                       font: FONT_FAMILY,
                       size: 21,
                     }),
@@ -220,11 +222,7 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
     children.push(createSectionHeader('WORK EXPERIENCE'));
 
     workExperience.forEach((work) => {
-      const dateRange = work.isCurrent
-        ? `${work.startDate ? work.startDate + ' – ' : ''}Present`
-        : work.startDate && work.endDate
-        ? `${work.startDate} – ${work.endDate}`
-        : work.startDate || work.endDate || '';
+      const dateRange = formatResumeDateRange(work.startDate, work.endDate, work.isCurrent);
 
       // Line 1: Company + Location
       children.push(
@@ -314,6 +312,8 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
     children.push(createSectionHeader('PROJECTS'));
 
     projects.forEach((proj) => {
+      const formattedYear = formatResumeDate(proj.year);
+
       // Line 1: Name + Year
       children.push(
         new Paragraph({
@@ -335,10 +335,10 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
                   }),
                 ]
               : []),
-            ...(proj.year
+            ...(formattedYear
               ? [
                   new TextRun({
-                    text: `\t${proj.year}`,
+                    text: `\t${formattedYear}`,
                     font: FONT_FAMILY,
                     size: 21,
                   }),
@@ -376,11 +376,7 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
     children.push(createSectionHeader('ACTIVITIES'));
 
     activities.forEach((act) => {
-      const dateRange = act.isCurrent
-        ? `${act.startDate ? act.startDate + ' – ' : ''}Present`
-        : act.startDate && act.endDate
-        ? `${act.startDate} – ${act.endDate}`
-        : act.startDate || act.endDate || '';
+      const dateRange = formatResumeDateRange(act.startDate, act.endDate, act.isCurrent);
 
       // Line 1: Organization + Location
       children.push(
@@ -545,16 +541,17 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
           f.id !== primaryField?.id &&
           f.id !== dateField?.id &&
           f.id !== locationField?.id &&
-          (f.type === 'text' || f.type === 'url')
+          (f.type === 'text' || f.type === 'url' || f.type === 'number')
       );
       const textareaField = section.fields.find((f) => f.type === 'textarea');
       const bulletsField = section.fields.find((f) => f.type === 'bullets');
 
-      const primaryVal = (entry.values[primaryField?.id] as string) || '';
-      const dateVal = dateField ? (entry.values[dateField.id] as string) || '' : '';
-      const locationVal = locationField ? (entry.values[locationField.id] as string) || '' : '';
-      const secondaryVal = secondaryField ? (entry.values[secondaryField.id] as string) || '' : '';
-      const textareaVal = textareaField ? (entry.values[textareaField.id] as string) || '' : '';
+      const primaryVal = entry.values[primaryField?.id] !== undefined ? String(entry.values[primaryField.id]) : '';
+      const rawDateVal = dateField && entry.values[dateField.id] !== undefined ? String(entry.values[dateField.id]) : '';
+      const dateVal = dateField?.type === 'date' ? formatResumeDate(rawDateVal) : rawDateVal;
+      const locationVal = locationField && entry.values[locationField.id] !== undefined ? String(entry.values[locationField.id]) : '';
+      const secondaryVal = secondaryField && entry.values[secondaryField.id] !== undefined ? String(entry.values[secondaryField.id]) : '';
+      const textareaVal = textareaField && entry.values[textareaField.id] !== undefined ? String(entry.values[textareaField.id]) : '';
       const bulletsVal = bulletsField ? entry.values[bulletsField.id] : undefined;
 
       const topMetaRight = dateVal || locationVal;
@@ -631,7 +628,7 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
       // Line 4: Bullets
       if (Array.isArray(bulletsVal)) {
         bulletsVal
-          .filter((b) => b && b.trim().length > 0)
+          .filter((b) => b && String(b).trim().length > 0)
           .forEach((bullet) => {
             children.push(
               new Paragraph({
@@ -639,7 +636,7 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
                 spacing: { before: 10, after: 10, line: 240 },
                 children: [
                   new TextRun({
-                    text: bullet,
+                    text: String(bullet),
                     font: FONT_FAMILY,
                     size: 21,
                   }),

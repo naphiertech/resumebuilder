@@ -1,5 +1,6 @@
 import React from 'react';
 import { ResumeData, SectionId, DEFAULT_SECTION_ORDER, CustomSection } from '../../features/resume/types/resume';
+import { formatResumeDate, formatResumeDateRange } from '../../features/resume/utils/dateUtils';
 
 interface DeveloperTemplateProps {
   data: ResumeData;
@@ -35,16 +36,17 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
                 f.id !== primaryField?.id &&
                 f.id !== dateField?.id &&
                 f.id !== locationField?.id &&
-                (f.type === 'text' || f.type === 'url')
+                (f.type === 'text' || f.type === 'url' || f.type === 'number')
             );
             const textareaField = section.fields.find((f) => f.type === 'textarea');
             const bulletsField = section.fields.find((f) => f.type === 'bullets');
 
-            const primaryVal = (entry.values[primaryField?.id] as string) || '';
-            const dateVal = dateField ? (entry.values[dateField.id] as string) || '' : '';
-            const locationVal = locationField ? (entry.values[locationField.id] as string) || '' : '';
-            const secondaryVal = secondaryField ? (entry.values[secondaryField.id] as string) || '' : '';
-            const textareaVal = textareaField ? (entry.values[textareaField.id] as string) || '' : '';
+            const primaryVal = entry.values[primaryField?.id] !== undefined ? String(entry.values[primaryField.id]) : '';
+            const rawDateVal = dateField && entry.values[dateField.id] !== undefined ? String(entry.values[dateField.id]) : '';
+            const dateVal = dateField?.type === 'date' ? formatResumeDate(rawDateVal) : rawDateVal;
+            const locationVal = locationField && entry.values[locationField.id] !== undefined ? String(entry.values[locationField.id]) : '';
+            const secondaryVal = secondaryField && entry.values[secondaryField.id] !== undefined ? String(entry.values[secondaryField.id]) : '';
+            const textareaVal = textareaField && entry.values[textareaField.id] !== undefined ? String(entry.values[textareaField.id]) : '';
             const bulletsVal = bulletsField ? entry.values[bulletsField.id] : undefined;
 
             const topMetaRight = dateVal || locationVal;
@@ -83,10 +85,10 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
                 )}
 
                 {/* Line 4: Bullets */}
-                {Array.isArray(bulletsVal) && bulletsVal.filter((b) => b && b.trim()).length > 0 && (
+                {Array.isArray(bulletsVal) && bulletsVal.filter((b) => b && String(b).trim()).length > 0 && (
                   <ul className="list-disc ml-5 mt-1 space-y-0.5">
                     {bulletsVal
-                      .filter((b) => b && b.trim().length > 0)
+                      .filter((b) => b && String(b).trim().length > 0)
                       .map((bullet, idx) => (
                         <li key={idx} className="text-black pl-0.5">
                           {bullet}
@@ -146,7 +148,7 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
                   {(edu.degree || edu.year) && (
                     <div className="flex justify-between items-baseline">
                       <span className="text-black">{edu.degree}</span>
-                      {edu.year && <span className="text-black text-right shrink-0 ml-2">{edu.year}</span>}
+                      {edu.year && <span className="text-black text-right shrink-0 ml-2">{formatResumeDate(edu.year)}</span>}
                     </div>
                   )}
 
@@ -193,11 +195,7 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
             </h2>
             <div className="space-y-2.5">
               {workExperience.map((work) => {
-                const dateRange = work.isCurrent
-                  ? `${work.startDate ? work.startDate + ' – ' : ''}Present`
-                  : work.startDate && work.endDate
-                  ? `${work.startDate} – ${work.endDate}`
-                  : work.startDate || work.endDate || '';
+                const dateRange = formatResumeDateRange(work.startDate, work.endDate, work.isCurrent);
 
                 return (
                   <div key={work.id} className="text-[12.5px] leading-snug">
@@ -270,7 +268,7 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
                     </div>
                     {proj.year && (
                       <span className="text-black text-right shrink-0 ml-2">
-                        {proj.year}
+                        {formatResumeDate(proj.year)}
                       </span>
                     )}
                   </div>
@@ -301,11 +299,7 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
             </h2>
             <div className="space-y-2.5">
               {activities.map((act) => {
-                const dateRange = act.isCurrent
-                  ? `${act.startDate ? act.startDate + ' – ' : ''}Present`
-                  : act.startDate && act.endDate
-                  ? `${act.startDate} – ${act.endDate}`
-                  : act.startDate || act.endDate || '';
+                const dateRange = formatResumeDateRange(act.startDate, act.endDate, act.isCurrent);
 
                 return (
                   <div key={act.id} className="text-[12.5px] leading-snug">

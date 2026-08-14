@@ -1,9 +1,9 @@
 import React from 'react';
 import { useResumeStore } from '../../../features/resume/store/resumeStore';
 import { RepeatableSection } from '../RepeatableSection';
-import { Input } from '../../ui/Input';
-import { Textarea } from '../../ui/Textarea';
+import { FormField } from '../../ui/FormField';
 import { EducationEntry } from '../../../features/resume/types/resume';
+import { formatResumeDate } from '../../../features/resume/utils/dateUtils';
 
 export const EducationSection: React.FC = () => {
   const education = useResumeStore((state) => state.resumeData.education);
@@ -25,78 +25,89 @@ export const EducationSection: React.FC = () => {
       getSummary={(item) => ({
         title: item.institution || '(Unnamed Institution)',
         subtitle: item.degree ? `${item.degree}${item.major ? ` (${item.major})` : ''}` : undefined,
-        meta: item.year || item.location,
+        meta: formatResumeDate(item.year) || item.location,
       })}
       renderForm={(item) => (
         <div className="space-y-2.5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="sm:col-span-2">
-              <Input
+              <FormField
+                type="text"
                 label="Institution / University"
                 placeholder="e.g. UNIVERSITY OF THE PHILIPPINES – DILIMAN"
                 value={item.institution}
-                onChange={(e) => updateEducation(item.id, { institution: e.target.value })}
+                onChange={(val) => updateEducation(item.id, { institution: val })}
               />
             </div>
-            <Input
+            <FormField
+              type="text"
               label="Location"
               placeholder="e.g. Quezon City"
               value={item.location}
-              onChange={(e) => updateEducation(item.id, { location: e.target.value })}
+              onChange={(val) => updateEducation(item.id, { location: val })}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="sm:col-span-2">
-              <Input
+              <FormField
+                type="text"
                 label="Degree / Program"
                 placeholder="e.g. BS Computer Science"
                 value={item.degree}
-                onChange={(e) => updateEducation(item.id, { degree: e.target.value })}
+                onChange={(val) => updateEducation(item.id, { degree: val })}
               />
             </div>
-            <Input
-              label="Graduation Year"
+            <FormField
+              type="text"
+              label="Graduation Year / Date"
               placeholder="e.g. 2024"
               value={item.year}
-              onChange={(e) => updateEducation(item.id, { year: e.target.value })}
+              onChange={(val) => updateEducation(item.id, { year: val })}
             />
           </div>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <Input
+            <FormField
+              type="text"
               label="Major"
               placeholder="e.g. Software Engineering"
               value={item.major || ''}
-              onChange={(e) => updateEducation(item.id, { major: e.target.value })}
+              onChange={(val) => updateEducation(item.id, { major: val })}
             />
-            <Input
+            <FormField
+              type="text"
               label="Minor (Optional)"
               placeholder="e.g. Data Science"
               value={item.minor || ''}
-              onChange={(e) => updateEducation(item.id, { minor: e.target.value })}
+              onChange={(val) => updateEducation(item.id, { minor: val })}
             />
           </div>
 
-          <Input
+          <FormField
+            type="text"
             label="GWA & Academic Distinctions"
             placeholder="e.g. 1.50 / 1.00 (Cum Laude); Dean’s Lister, 2021–2024"
             value={item.gwa || ''}
-            onChange={(e) => updateEducation(item.id, { gwa: e.target.value })}
+            onChange={(val) => updateEducation(item.id, { gwa: val })}
           />
 
-          <Textarea
+          <FormField
+            type="textarea"
+            rows={2}
             label="Relevant Coursework"
             placeholder="e.g. Data Structures & Algorithms, Software Engineering, Operating Systems..."
             value={item.coursework || ''}
-            onChange={(e) => updateEducation(item.id, { coursework: e.target.value })}
+            onChange={(val) => updateEducation(item.id, { coursework: val })}
           />
 
-          <Input
+          <FormField
+            type="textarea"
+            rows={1}
             label="Additional Description (Optional)"
             placeholder="e.g. Intensive program in the MERN stack (MongoDB, Express, React, Node.js)"
             value={item.description || ''}
-            onChange={(e) => updateEducation(item.id, { description: e.target.value })}
+            onChange={(val) => updateEducation(item.id, { description: val })}
           />
         </div>
       )}

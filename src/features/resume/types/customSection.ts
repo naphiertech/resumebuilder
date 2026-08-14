@@ -2,8 +2,13 @@ export type CustomFieldType =
   | 'text'
   | 'textarea'
   | 'date'
-  | 'dateRange'
+  | 'number'
+  | 'email'
+  | 'tel'
   | 'url'
+  | 'checkbox'
+  | 'select'
+  | 'dateRange'
   | 'location'
   | 'bullets';
 
@@ -13,11 +18,15 @@ export interface CustomFieldDefinition {
   type: CustomFieldType;
   placeholder?: string;
   required?: boolean;
+  options?: { value: string; label: string }[];
+  min?: number;
+  max?: number;
+  step?: number;
 }
 
 export interface CustomSectionEntry {
   id: string;
-  values: Record<string, string | string[]>;
+  values: Record<string, string | number | boolean | string[]>;
 }
 
 export interface CustomSection {
@@ -34,7 +43,7 @@ export interface CustomSectionPreset {
   description: string;
   iconName?: string;
   fields: CustomFieldDefinition[];
-  defaultEntry?: Record<string, string | string[]>;
+  defaultEntry?: Record<string, string | number | boolean | string[]>;
 }
 
 export const CUSTOM_SECTION_PRESETS: CustomSectionPreset[] = [
@@ -45,7 +54,7 @@ export const CUSTOM_SECTION_PRESETS: CustomSectionPreset[] = [
     fields: [
       { id: 'title', label: 'Award / Honor Title', type: 'text', placeholder: 'e.g. Best Capstone Innovation Award' },
       { id: 'issuer', label: 'Granting Organization', type: 'text', placeholder: 'e.g. Tech Innovation Summit' },
-      { id: 'date', label: 'Date / Year', type: 'date', placeholder: 'e.g. 2024' },
+      { id: 'date', label: 'Award Date', type: 'date', placeholder: 'e.g. 2024-05-15' },
       { id: 'description', label: 'Summary / Achievement', type: 'textarea', placeholder: 'e.g. Selected 1st out of 35 engineering teams for novel architecture' },
     ],
   },
@@ -56,7 +65,7 @@ export const CUSTOM_SECTION_PRESETS: CustomSectionPreset[] = [
     fields: [
       { id: 'title', label: 'Certification Name', type: 'text', placeholder: 'e.g. AWS Certified Solutions Architect' },
       { id: 'issuer', label: 'Issuing Organization', type: 'text', placeholder: 'e.g. Amazon Web Services' },
-      { id: 'date', label: 'Issue Date', type: 'date', placeholder: 'e.g. 2024' },
+      { id: 'date', label: 'Issue Date', type: 'date', placeholder: 'e.g. 2024-03-01' },
       { id: 'url', label: 'Verification URL', type: 'url', placeholder: 'e.g. https://aws.amazon.com/verify/12345' },
       { id: 'description', label: 'Details / Skills', type: 'textarea', placeholder: 'e.g. Validated cloud architecture and security principles' },
     ],
@@ -80,7 +89,7 @@ export const CUSTOM_SECTION_PRESETS: CustomSectionPreset[] = [
     fields: [
       { id: 'title', label: 'Paper / Article Title', type: 'text', placeholder: 'e.g. High-Throughput Stream Processing on Edge Nodes' },
       { id: 'publisher', label: 'Journal / Conference / Publisher', type: 'text', placeholder: 'e.g. IEEE Regional Computing Conference' },
-      { id: 'date', label: 'Publication Date', type: 'date', placeholder: 'e.g. 2023' },
+      { id: 'date', label: 'Publication Date', type: 'date', placeholder: 'e.g. 2023-11-10' },
       { id: 'url', label: 'DOI / Link', type: 'url', placeholder: 'e.g. https://doi.org/10.1109/...' },
       { id: 'description', label: 'Abstract / Key Takeaway', type: 'textarea', placeholder: 'Brief summary of methodology and results...' },
     ],
@@ -103,7 +112,7 @@ export const CUSTOM_SECTION_PRESETS: CustomSectionPreset[] = [
     fields: [
       { id: 'organization', label: 'Society / Network Name', type: 'text', placeholder: 'e.g. Association for Computing Machinery (ACM)' },
       { id: 'role', label: 'Membership Level / Role', type: 'text', placeholder: 'e.g. Professional Member' },
-      { id: 'date', label: 'Active Years', type: 'date', placeholder: 'e.g. 2021 – Present' },
+      { id: 'date', label: 'Active Years / Date', type: 'text', placeholder: 'e.g. 2021 – Present' },
       { id: 'description', label: 'Activities Summary', type: 'textarea', placeholder: 'Participation in local chapter technical seminars...' },
     ],
   },
@@ -133,7 +142,7 @@ export const CUSTOM_SECTION_PRESETS: CustomSectionPreset[] = [
     fields: [
       { id: 'title', label: 'Entry Title', type: 'text', placeholder: 'e.g. Title / Item' },
       { id: 'subtitle', label: 'Subtitle / Org', type: 'text', placeholder: 'e.g. Organization / Subtitle' },
-      { id: 'date', label: 'Date / Period', type: 'date', placeholder: 'e.g. 2024' },
+      { id: 'date', label: 'Date / Period', type: 'date', placeholder: 'e.g. 2024-01-01' },
       { id: 'description', label: 'Description', type: 'textarea', placeholder: 'Describe accomplishments...' },
     ],
   },

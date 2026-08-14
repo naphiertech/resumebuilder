@@ -1,6 +1,7 @@
 import React from 'react';
 import { Document, Page, Text, View, StyleSheet } from '@react-pdf/renderer';
 import { ResumeData, SectionId, DEFAULT_SECTION_ORDER, CustomSection } from '../../../features/resume/types/resume';
+import { formatResumeDate, formatResumeDateRange } from '../../../features/resume/utils/dateUtils';
 
 const styles = StyleSheet.create({
   page: {
@@ -117,21 +118,22 @@ export const DeveloperPdfDocument: React.FC<DeveloperPdfDocumentProps> = ({ data
               f.id !== primaryField?.id &&
               f.id !== dateField?.id &&
               f.id !== locationField?.id &&
-              (f.type === 'text' || f.type === 'url')
+              (f.type === 'text' || f.type === 'url' || f.type === 'number')
           );
           const textareaField = section.fields.find((f) => f.type === 'textarea');
           const bulletsField = section.fields.find((f) => f.type === 'bullets');
 
-          const primaryVal = (entry.values[primaryField?.id] as string) || '';
-          const dateVal = dateField ? (entry.values[dateField.id] as string) || '' : '';
-          const locationVal = locationField ? (entry.values[locationField.id] as string) || '' : '';
-          const secondaryVal = secondaryField ? (entry.values[secondaryField.id] as string) || '' : '';
-          const textareaVal = textareaField ? (entry.values[textareaField.id] as string) || '' : '';
+          const primaryVal = entry.values[primaryField?.id] !== undefined ? String(entry.values[primaryField.id]) : '';
+          const rawDateVal = dateField && entry.values[dateField.id] !== undefined ? String(entry.values[dateField.id]) : '';
+          const dateVal = dateField?.type === 'date' ? formatResumeDate(rawDateVal) : rawDateVal;
+          const locationVal = locationField && entry.values[locationField.id] !== undefined ? String(entry.values[locationField.id]) : '';
+          const secondaryVal = secondaryField && entry.values[secondaryField.id] !== undefined ? String(entry.values[secondaryField.id]) : '';
+          const textareaVal = textareaField && entry.values[textareaField.id] !== undefined ? String(entry.values[textareaField.id]) : '';
           const bulletsVal = bulletsField ? entry.values[bulletsField.id] : undefined;
 
           const topMetaRight = dateVal || locationVal;
           const validBullets = Array.isArray(bulletsVal)
-            ? bulletsVal.filter((b) => b && b.trim().length > 0)
+            ? bulletsVal.filter((b) => b && String(b).trim().length > 0)
             : [];
 
           return (
@@ -163,7 +165,7 @@ export const DeveloperPdfDocument: React.FC<DeveloperPdfDocumentProps> = ({ data
                   {validBullets.map((bullet, idx) => (
                     <View key={idx} style={styles.bulletItem}>
                       <Text style={styles.bulletDot}>•</Text>
-                      <Text style={styles.bulletText}>{bullet}</Text>
+                      <Text style={styles.bulletText}>{String(bullet)}</Text>
                     </View>
                   ))}
                 </View>
@@ -231,7 +233,7 @@ export const DeveloperPdfDocument: React.FC<DeveloperPdfDocumentProps> = ({ data
                   {edu.degree || edu.year ? (
                     <View style={styles.row}>
                       <Text>{edu.degree || ''}</Text>
-                      {edu.year ? <Text style={styles.metaRight}>{edu.year}</Text> : null}
+                      {edu.year ? <Text style={styles.metaRight}>{formatResumeDate(edu.year)}</Text> : null}
                     </View>
                   ) : null}
 
@@ -257,12 +259,7 @@ export const DeveloperPdfDocument: React.FC<DeveloperPdfDocumentProps> = ({ data
           <View key="section-workExperience" style={styles.section}>
             <Text style={styles.sectionTitle}>WORK EXPERIENCE</Text>
             {workExperience.map((work) => {
-              const dateRange = work.isCurrent
-                ? `${work.startDate ? work.startDate + ' – ' : ''}Present`
-                : work.startDate && work.endDate
-                ? `${work.startDate} – ${work.endDate}`
-                : work.startDate || work.endDate || '';
-
+              const dateRange = formatResumeDateRange(work.startDate, work.endDate, work.isCurrent);
               const validHighlights = work.highlights ? work.highlights.filter((h) => h && h.trim().length > 0) : [];
 
               return (
@@ -316,7 +313,7 @@ export const DeveloperPdfDocument: React.FC<DeveloperPdfDocumentProps> = ({ data
                       <Text style={styles.bold}>{proj.name}</Text>
                       {proj.type ? <Text>{` (${proj.type})`}</Text> : null}
                     </Text>
-                    {proj.year ? <Text style={styles.metaRight}>{proj.year}</Text> : null}
+                    {proj.year ? <Text style={styles.metaRight}>{formatResumeDate(proj.year)}</Text> : null}
                   </View>
 
                   {/* Bullets */}
@@ -341,12 +338,7 @@ export const DeveloperPdfDocument: React.FC<DeveloperPdfDocumentProps> = ({ data
           <View key="section-activities" style={styles.section}>
             <Text style={styles.sectionTitle}>ACTIVITIES</Text>
             {activities.map((act) => {
-              const dateRange = act.isCurrent
-                ? `${act.startDate ? act.startDate + ' – ' : ''}Present`
-                : act.startDate && act.endDate
-                ? `${act.startDate} – ${act.endDate}`
-                : act.startDate || act.endDate || '';
-
+              const dateRange = formatResumeDateRange(act.startDate, act.endDate, act.isCurrent);
               const validHighlights = act.highlights ? act.highlights.filter((h) => h && h.trim().length > 0) : [];
 
               return (

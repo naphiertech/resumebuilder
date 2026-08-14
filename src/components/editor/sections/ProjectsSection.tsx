@@ -2,8 +2,9 @@ import React from 'react';
 import { useResumeStore } from '../../../features/resume/store/resumeStore';
 import { RepeatableSection } from '../RepeatableSection';
 import { BulletListEditor } from '../BulletListEditor';
-import { Input } from '../../ui/Input';
+import { FormField } from '../../ui/FormField';
 import { ProjectEntry } from '../../../features/resume/types/resume';
+import { formatResumeDate } from '../../../features/resume/utils/dateUtils';
 
 export const ProjectsSection: React.FC = () => {
   const projects = useResumeStore((state) => state.resumeData.projects);
@@ -25,32 +26,35 @@ export const ProjectsSection: React.FC = () => {
       getSummary={(item) => ({
         title: item.name || '(Untitled Project)',
         subtitle: item.type ? `Type: ${item.type}` : undefined,
-        meta: item.year,
+        meta: formatResumeDate(item.year),
       })}
       renderForm={(item) => (
         <div className="space-y-2.5">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-2">
             <div className="sm:col-span-2">
-              <Input
+              <FormField
+                type="text"
                 label="Project Name"
                 placeholder="e.g. JEEPNEY ROUTE FINDER"
                 value={item.name}
-                onChange={(e) => updateProject(item.id, { name: e.target.value })}
+                onChange={(val) => updateProject(item.id, { name: val })}
               />
             </div>
-            <Input
-              label="Year"
+            <FormField
+              type="text"
+              label="Year / Date"
               placeholder="e.g. 2023"
               value={item.year}
-              onChange={(e) => updateProject(item.id, { year: e.target.value })}
+              onChange={(val) => updateProject(item.id, { year: val })}
             />
           </div>
 
-          <Input
+          <FormField
+            type="text"
             label="Project Type / Tech Stack (Optional)"
             placeholder="e.g. Mobile App or React Native, Node.js"
             value={item.type || ''}
-            onChange={(e) => updateProject(item.id, { type: e.target.value })}
+            onChange={(val) => updateProject(item.id, { type: val })}
           />
 
           <BulletListEditor

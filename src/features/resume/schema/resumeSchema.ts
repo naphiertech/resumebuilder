@@ -4,8 +4,13 @@ export const customFieldTypeSchema = z.enum([
   'text',
   'textarea',
   'date',
-  'dateRange',
+  'number',
+  'email',
+  'tel',
   'url',
+  'checkbox',
+  'select',
+  'dateRange',
   'location',
   'bullets',
 ]);
@@ -16,11 +21,15 @@ export const customFieldDefinitionSchema = z.object({
   type: customFieldTypeSchema,
   placeholder: z.string().optional(),
   required: z.boolean().optional(),
+  options: z.array(z.object({ value: z.string(), label: z.string() })).optional(),
+  min: z.number().optional(),
+  max: z.number().optional(),
+  step: z.number().optional(),
 });
 
 export const customSectionEntrySchema = z.object({
   id: z.string(),
-  values: z.record(z.union([z.string(), z.array(z.string())])),
+  values: z.record(z.union([z.string(), z.number(), z.boolean(), z.array(z.string())])),
 });
 
 export const customSectionSchema = z.object({
@@ -35,7 +44,7 @@ export const personalInfoSchema = z.object({
   fullName: z.string(),
   location: z.string(),
   phone: z.string(),
-  email: z.string().email('Invalid email address').or(z.literal('')),
+  email: z.string(),
   linkedin: z.string(),
   github: z.string(),
 });
