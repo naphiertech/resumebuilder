@@ -1,0 +1,402 @@
+import React from 'react';
+import { ResumeData, SectionId, DEFAULT_SECTION_ORDER, CustomSection } from '../../features/resume/types/resume';
+
+interface DeveloperTemplateProps {
+  data: ResumeData;
+}
+
+export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) => {
+  const { personalInfo, education, workExperience, projects, activities, additional, customSections } = data;
+  const sectionOrder = data.sectionOrder || DEFAULT_SECTION_ORDER;
+
+  // Build contact row items
+  const contactParts: string[] = [];
+  if (personalInfo.location?.trim()) contactParts.push(personalInfo.location.trim());
+  if (personalInfo.phone?.trim()) contactParts.push(personalInfo.phone.trim());
+  if (personalInfo.email?.trim()) contactParts.push(personalInfo.email.trim());
+  if (personalInfo.linkedin?.trim()) contactParts.push(personalInfo.linkedin.trim());
+  if (personalInfo.github?.trim()) contactParts.push(personalInfo.github.trim());
+
+  const renderCustomSection = (section: CustomSection) => {
+    if (!section || !section.entries || section.entries.length === 0) return null;
+
+    return (
+      <section key={section.id} className="mb-3.5">
+        <h2 className="text-[13.5px] font-bold uppercase tracking-wider border-b border-black pb-[1px] mb-2 text-black">
+          {section.title}
+        </h2>
+        <div className="space-y-2.5">
+          {section.entries.map((entry) => {
+            const primaryField = section.fields[0];
+            const dateField = section.fields.find((f) => f.type === 'date' || f.type === 'dateRange');
+            const locationField = section.fields.find((f) => f.type === 'location');
+            const secondaryField = section.fields.find(
+              (f) =>
+                f.id !== primaryField?.id &&
+                f.id !== dateField?.id &&
+                f.id !== locationField?.id &&
+                (f.type === 'text' || f.type === 'url')
+            );
+            const textareaField = section.fields.find((f) => f.type === 'textarea');
+            const bulletsField = section.fields.find((f) => f.type === 'bullets');
+
+            const primaryVal = (entry.values[primaryField?.id] as string) || '';
+            const dateVal = dateField ? (entry.values[dateField.id] as string) || '' : '';
+            const locationVal = locationField ? (entry.values[locationField.id] as string) || '' : '';
+            const secondaryVal = secondaryField ? (entry.values[secondaryField.id] as string) || '' : '';
+            const textareaVal = textareaField ? (entry.values[textareaField.id] as string) || '' : '';
+            const bulletsVal = bulletsField ? entry.values[bulletsField.id] : undefined;
+
+            const topMetaRight = dateVal || locationVal;
+
+            return (
+              <div key={entry.id} className="text-[12.5px] leading-snug">
+                {/* Line 1: Primary + Right Meta */}
+                {(primaryVal || topMetaRight) && (
+                  <div className="flex justify-between items-baseline">
+                    <span className="font-bold text-black">{primaryVal}</span>
+                    {topMetaRight && (
+                      <span className="text-black text-right shrink-0 ml-2">
+                        {topMetaRight}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Line 2: Secondary / Subtitle */}
+                {secondaryVal && (
+                  <div className="flex justify-between items-baseline">
+                    <span className="text-black">{secondaryVal}</span>
+                    {dateVal && locationVal && (
+                      <span className="text-black text-right shrink-0 ml-2">
+                        {dateVal}
+                      </span>
+                    )}
+                  </div>
+                )}
+
+                {/* Line 3: Description */}
+                {textareaVal && (
+                  <div className="text-black whitespace-pre-line mt-0.5">
+                    {textareaVal}
+                  </div>
+                )}
+
+                {/* Line 4: Bullets */}
+                {Array.isArray(bulletsVal) && bulletsVal.filter((b) => b && b.trim()).length > 0 && (
+                  <ul className="list-disc ml-5 mt-1 space-y-0.5">
+                    {bulletsVal
+                      .filter((b) => b && b.trim().length > 0)
+                      .map((bullet, idx) => (
+                        <li key={idx} className="text-black pl-0.5">
+                          {bullet}
+                        </li>
+                      ))}
+                  </ul>
+                )}
+              </div>
+            );
+          })}
+        </div>
+      </section>
+    );
+  };
+
+  const renderSection = (sectionId: SectionId) => {
+    // Check custom sections
+    if (sectionId.startsWith('custom:') || customSections?.[sectionId]) {
+      const custom = customSections?.[sectionId];
+      if (custom) return renderCustomSection(custom);
+      return null;
+    }
+
+    switch (sectionId) {
+      case 'personal':
+        return (personalInfo.fullName?.trim() || contactParts.length > 0) ? (
+          <header key="section-personal" className="text-center mb-3.5">
+            {personalInfo.fullName?.trim() && (
+              <h1 className="text-[20px] font-bold tracking-wide uppercase leading-tight mb-1 text-black">
+                {personalInfo.fullName}
+              </h1>
+            )}
+            {contactParts.length > 0 && (
+              <p className="text-[12.5px] leading-snug text-neutral-800">
+                {contactParts.join('  |  ')}
+              </p>
+            )}
+          </header>
+        ) : null;
+
+      case 'education':
+        return education && education.length > 0 ? (
+          <section key="section-education" className="mb-3.5">
+            <h2 className="text-[13.5px] font-bold uppercase tracking-wider border-b border-black pb-[1px] mb-2 text-black">
+              EDUCATION
+            </h2>
+            <div className="space-y-2.5">
+              {education.map((edu) => (
+                <div key={edu.id} className="text-[12.5px] leading-snug">
+                  {/* Line 1: Institution + Location */}
+                  <div className="flex justify-between items-baseline">
+                    <span className="font-bold text-black">{edu.institution}</span>
+                    {edu.location && <span className="text-black text-right shrink-0 ml-2">{edu.location}</span>}
+                  </div>
+
+                  {/* Line 2: Degree + Year */}
+                  {(edu.degree || edu.year) && (
+                    <div className="flex justify-between items-baseline">
+                      <span className="text-black">{edu.degree}</span>
+                      {edu.year && <span className="text-black text-right shrink-0 ml-2">{edu.year}</span>}
+                    </div>
+                  )}
+
+                  {/* Optional description */}
+                  {edu.description && (
+                    <div className="text-black">{edu.description}</div>
+                  )}
+
+                  {/* Line 3: Major / Minor */}
+                  {(edu.major || edu.minor) && (
+                    <div className="text-black">
+                      {edu.major && `Major in ${edu.major}`}
+                      {edu.major && edu.minor && ' · '}
+                      {edu.minor && `Minor in ${edu.minor}`}
+                    </div>
+                  )}
+
+                  {/* Line 4: GWA & Honors */}
+                  {edu.gwa && (
+                    <div className="text-black">
+                      {edu.gwa.startsWith('General Weighted Average') ? edu.gwa : `General Weighted Average (GWA): ${edu.gwa}`}
+                    </div>
+                  )}
+
+                  {/* Line 5: Coursework */}
+                  {edu.coursework && (
+                    <div className="text-black">
+                      <span className="font-normal">
+                        {edu.coursework.startsWith('Relevant Coursework:') ? edu.coursework : `Relevant Coursework: ${edu.coursework}`}
+                      </span>
+                    </div>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null;
+
+      case 'workExperience':
+        return workExperience && workExperience.length > 0 ? (
+          <section key="section-workExperience" className="mb-3.5">
+            <h2 className="text-[13.5px] font-bold uppercase tracking-wider border-b border-black pb-[1px] mb-2 text-black">
+              WORK EXPERIENCE
+            </h2>
+            <div className="space-y-2.5">
+              {workExperience.map((work) => {
+                const dateRange = work.isCurrent
+                  ? `${work.startDate ? work.startDate + ' – ' : ''}Present`
+                  : work.startDate && work.endDate
+                  ? `${work.startDate} – ${work.endDate}`
+                  : work.startDate || work.endDate || '';
+
+                return (
+                  <div key={work.id} className="text-[12.5px] leading-snug">
+                    {/* Line 1: Company + Location */}
+                    <div className="flex justify-between items-baseline">
+                      <div>
+                        <span className="font-bold text-black">{work.company}</span>
+                        {work.companyDescription && (
+                          <span className="font-normal text-black ml-1">
+                            ({work.companyDescription})
+                          </span>
+                        )}
+                      </div>
+                      {work.location && (
+                        <span className="text-black text-right shrink-0 ml-2">
+                          {work.location}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Line 2: Position + Date Range */}
+                    {(work.position || dateRange) && (
+                      <div className="flex justify-between items-baseline">
+                        <span className="text-black">{work.position}</span>
+                        {dateRange && (
+                          <span className="text-black text-right shrink-0 ml-2">
+                            {dateRange}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Bullet Highlights */}
+                    {work.highlights && work.highlights.length > 0 && (
+                      <ul className="list-disc ml-5 mt-1 space-y-0.5">
+                        {work.highlights
+                          .filter((h) => h && h.trim().length > 0)
+                          .map((highlight, idx) => (
+                            <li key={idx} className="text-black pl-0.5">
+                              {highlight}
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null;
+
+      case 'projects':
+        return projects && projects.length > 0 ? (
+          <section key="section-projects" className="mb-3.5">
+            <h2 className="text-[13.5px] font-bold uppercase tracking-wider border-b border-black pb-[1px] mb-2 text-black">
+              PROJECTS
+            </h2>
+            <div className="space-y-2.5">
+              {projects.map((proj) => (
+                <div key={proj.id} className="text-[12.5px] leading-snug">
+                  {/* Line 1: Project Name (Type) + Year */}
+                  <div className="flex justify-between items-baseline">
+                    <div>
+                      <span className="font-bold text-black">{proj.name}</span>
+                      {proj.type && (
+                        <span className="font-normal text-black ml-1">
+                          ({proj.type})
+                        </span>
+                      )}
+                    </div>
+                    {proj.year && (
+                      <span className="text-black text-right shrink-0 ml-2">
+                        {proj.year}
+                      </span>
+                    )}
+                  </div>
+
+                  {/* Bullets */}
+                  {proj.highlights && proj.highlights.length > 0 && (
+                    <ul className="list-disc ml-5 mt-1 space-y-0.5">
+                      {proj.highlights
+                        .filter((h) => h && h.trim().length > 0)
+                        .map((highlight, idx) => (
+                          <li key={idx} className="text-black pl-0.5">
+                            {highlight}
+                          </li>
+                        ))}
+                    </ul>
+                  )}
+                </div>
+              ))}
+            </div>
+          </section>
+        ) : null;
+
+      case 'activities':
+        return activities && activities.length > 0 ? (
+          <section key="section-activities" className="mb-3.5">
+            <h2 className="text-[13.5px] font-bold uppercase tracking-wider border-b border-black pb-[1px] mb-2 text-black">
+              ACTIVITIES
+            </h2>
+            <div className="space-y-2.5">
+              {activities.map((act) => {
+                const dateRange = act.isCurrent
+                  ? `${act.startDate ? act.startDate + ' – ' : ''}Present`
+                  : act.startDate && act.endDate
+                  ? `${act.startDate} – ${act.endDate}`
+                  : act.startDate || act.endDate || '';
+
+                return (
+                  <div key={act.id} className="text-[12.5px] leading-snug">
+                    {/* Line 1: Organization + Location */}
+                    <div className="flex justify-between items-baseline">
+                      <span className="font-bold text-black">{act.organization}</span>
+                      {act.location && (
+                        <span className="text-black text-right shrink-0 ml-2">
+                          {act.location}
+                        </span>
+                      )}
+                    </div>
+
+                    {/* Line 2: Role + Dates */}
+                    {(act.role || dateRange) && (
+                      <div className="flex justify-between items-baseline">
+                        <span className="text-black">{act.role}</span>
+                        {dateRange && (
+                          <span className="text-black text-right shrink-0 ml-2">
+                            {dateRange}
+                          </span>
+                        )}
+                      </div>
+                    )}
+
+                    {/* Bullets */}
+                    {act.highlights && act.highlights.length > 0 && (
+                      <ul className="list-disc ml-5 mt-1 space-y-0.5">
+                        {act.highlights
+                          .filter((h) => h && h.trim().length > 0)
+                          .map((highlight, idx) => (
+                            <li key={idx} className="text-black pl-0.5">
+                              {highlight}
+                            </li>
+                          ))}
+                      </ul>
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
+        ) : null;
+
+      case 'additional':
+        return additional && (additional.technicalSkills || additional.certifications || additional.languages) ? (
+          <section key="section-additional" className="mb-2">
+            <h2 className="text-[13.5px] font-bold uppercase tracking-wider border-b border-black pb-[1px] mb-2 text-black">
+              ADDITIONAL
+            </h2>
+            <div className="space-y-1.5 text-[12.5px] leading-snug text-black">
+              {additional.technicalSkills && (
+                <div>
+                  <span className="font-bold">Technical Skills: </span>
+                  <span>{additional.technicalSkills.replace(/^Technical Skills:\s*/i, '')}</span>
+                </div>
+              )}
+              {(additional.certifications || additional.languages) && (
+                <div>
+                  {additional.certifications && (
+                    <>
+                      <span className="font-bold">Certifications: </span>
+                      <span>{additional.certifications.replace(/^Certifications:\s*/i, '')}</span>
+                    </>
+                  )}
+                  {additional.certifications && additional.languages && (
+                    <span className="mx-2 text-neutral-400">·</span>
+                  )}
+                  {additional.languages && (
+                    <>
+                      <span className="font-bold">Languages: </span>
+                      <span>{additional.languages.replace(/^Languages:\s*/i, '')}</span>
+                    </>
+                  )}
+                </div>
+              )}
+            </div>
+          </section>
+        ) : null;
+
+      default:
+        return null;
+    }
+  };
+
+  return (
+    <div 
+      className="w-full h-full text-black bg-white select-text print:p-0"
+      style={{ fontFamily: '"EB Garamond", Garamond, "Times New Roman", Georgia, serif' }}
+    >
+      {sectionOrder.map((sectionId) => renderSection(sectionId))}
+    </div>
+  );
+};
