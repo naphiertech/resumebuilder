@@ -28,6 +28,18 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
         </h2>
         <div className="space-y-2.5">
           {section.entries.map((entry) => {
+            const categoryVal = entry.values['category'] !== undefined ? String(entry.values['category']) : '';
+            const skillsVal = entry.values['skills'] !== undefined ? String(entry.values['skills']) : '';
+
+            if (categoryVal && skillsVal) {
+              return (
+                <div key={entry.id} className="text-[12.5px] leading-snug">
+                  <span className="font-bold text-black">{categoryVal.endsWith(':') ? categoryVal : `${categoryVal}:`} </span>
+                  <span className="text-black">{skillsVal}</span>
+                </div>
+              );
+            }
+
             const primaryField = section.fields[0];
             const dateField = section.fields.find((f) => f.type === 'date' || f.type === 'dateRange');
             const locationField = section.fields.find((f) => f.type === 'location');

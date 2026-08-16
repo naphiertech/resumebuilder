@@ -112,6 +112,9 @@ interface ResumeStoreState {
   toggleTheme: () => void;
   setActiveMobileTab: (tab: 'editor' | 'preview') => void;
   setExportModalOpen: (open: boolean) => void;
+  importModalOpen: boolean;
+  setImportModalOpen: (open: boolean) => void;
+  importResume: (data: ResumeData) => void;
 }
 
 // Load initial state from local storage or fallback
@@ -243,6 +246,15 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     theme: initialTheme,
     activeMobileTab: 'editor',
     exportModalOpen: false,
+    importModalOpen: false,
+
+    importResume: (data: ResumeData) => {
+      helperWithHistory(() => JSON.parse(JSON.stringify(data)), true);
+    },
+
+    setImportModalOpen: (open: boolean) => {
+      set({ importModalOpen: open });
+    },
 
     recordHistory: () => {
       const state = get();

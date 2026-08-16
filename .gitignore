@@ -3,24 +3,44 @@ node_modules
 .pnp
 .pnp.js
 
-# Testing and verification output
-test_output
+# Testing, verification scripts, test assets & test outputs
 test_output/
+test-assets/
+scripts/
+test/
+tests/
+__tests__/
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+
+# Generated documents & test files
 *.pdf
 *.docx
 !developer-resume-template.docx
+!public/**/*.docx
+!public/**/*.pdf
+
+# Root screenshot captures & temporary test images
+/*.png
+/*.jpg
+/*.jpeg
+/*.webp
+!public/**
 
 # Production build output
 dist
 dist-ssr
 *.local
 
-# Logs
+# Logs and temporary files
 npm-debug.log*
 yarn-debug.log*
 yarn-error.log*
 pnpm-debug.log*
 lerna-debug.log*
+*.log
 
 # OS and Editor
 .DS_Store

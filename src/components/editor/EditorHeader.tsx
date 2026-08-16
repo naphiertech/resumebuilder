@@ -11,7 +11,8 @@ import {
   CheckCircle2, 
   FileText,
   MoreVertical,
-  ChevronLeft
+  ChevronLeft,
+  UploadCloud
 } from 'lucide-react';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { Button } from '../ui/Button';
@@ -34,6 +35,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
     focusMode,
     toggleFocusMode,
     setExportModalOpen,
+    setImportModalOpen,
   } = useResumeStore();
 
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
@@ -101,51 +103,58 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
           <div className="w-6 h-6 rounded-md bg-orange-600 text-white flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
             <FileText className="w-3.5 h-3.5" />
           </div>
-          <span className="font-mono text-xs uppercase font-bold tracking-wider text-ink truncate hidden xs:inline">
+          <span className="font-mono text-xs uppercase font-bold tracking-wider text-ink truncate hidden md:inline">
             Resume Editor
           </span>
         </div>
 
-        <span className="text-gray-300 dark:text-gray-700 hidden sm:inline">|</span>
+        {/* Separator */}
+        <div className="h-4 w-[1px] bg-gray-200 hidden sm:block" />
 
-        {/* Auto-save status badge */}
-        <div className="flex items-center gap-1 shrink-0">
-          <CheckCircle2 className="w-3 h-3 text-gray-400" />
-          <span className="micro-label hidden md:inline">
-            {isSaved ? 'Auto-saved' : 'Saving...'}
-          </span>
+        {/* Real-time Status Badge */}
+        <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-mono text-gray-500 min-w-0">
+          <CheckCircle2 className="w-3 h-3 text-green-600 shrink-0" />
+          <span className="truncate hidden xs:inline">{isSaved ? 'Auto-Saved' : 'Saving...'}</span>
         </div>
       </div>
 
-      {/* Center / Action Toolbar */}
+      {/* Center Editing Toolbar: Undo, Redo, Import, Reset Sample, Clear */}
       <div className="flex items-center gap-0.5 sm:gap-1">
-        {/* Undo */}
         <Button
           variant="ghost"
           size="xs"
           disabled={!canUndo}
           onClick={undo}
           title="Undo (Ctrl+Z)"
-          aria-label="Undo"
-          className="h-8 w-8 p-0 text-gray-500 hover:text-ink disabled:opacity-30 flex items-center justify-center shrink-0"
+          className="h-7 w-7 p-0 text-gray-500 disabled:opacity-30 hover:text-ink"
         >
           <Undo2 className="w-3.5 h-3.5" />
         </Button>
 
-        {/* Redo */}
         <Button
           variant="ghost"
           size="xs"
           disabled={!canRedo}
           onClick={redo}
           title="Redo (Ctrl+Y)"
-          aria-label="Redo"
-          className="h-8 w-8 p-0 text-gray-500 hover:text-ink disabled:opacity-30 flex items-center justify-center shrink-0"
+          className="h-7 w-7 p-0 text-gray-500 disabled:opacity-30 hover:text-ink"
         >
           <Redo2 className="w-3.5 h-3.5" />
         </Button>
 
         <div className="h-4 w-[1px] bg-gray-200 mx-0.5 sm:mx-1 hidden sm:block" />
+
+        {/* Import Resume Button */}
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={() => setImportModalOpen(true)}
+          title="Import Existing Resume (PDF / DOCX)"
+          className="h-7 px-2 text-[11px] text-gray-600 hover:text-orange-600 hidden sm:flex items-center gap-1"
+          icon={<UploadCloud className="w-3.5 h-3.5 text-orange-600" />}
+        >
+          Import
+        </Button>
 
         {/* Desktop Revert / Clear */}
         <Button
@@ -180,7 +189,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
 
       {/* Right side controls: More Menu (Mobile), Theme, Focus, Export */}
       <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-        {/* Compact Mobile More Actions Menu (Reset, Clear, Focus) */}
+        {/* Compact Mobile More Actions Menu (Import, Reset, Clear, Focus) */}
         <div className="relative lg:hidden" ref={moreMenuRef}>
           <Button
             variant="ghost"
@@ -194,7 +203,19 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
           </Button>
 
           {isMoreMenuOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-44 bg-background border border-gray-200 rounded-xl shadow-bryl-card py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+            <div className="absolute right-0 top-full mt-1.5 w-48 bg-background border border-gray-200 rounded-xl shadow-bryl-card py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMoreMenuOpen(false);
+                  setImportModalOpen(true);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-left text-ink hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-medium"
+              >
+                <UploadCloud className="w-3.5 h-3.5 text-orange-600" />
+                <span>Import Resume (PDF/DOCX)</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {

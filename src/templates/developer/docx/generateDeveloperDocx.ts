@@ -533,6 +533,31 @@ export const generateDeveloperDocx = async (data: ResumeData): Promise<Blob> => 
     children.push(createSectionHeader(section.title));
 
     section.entries.forEach((entry) => {
+      const categoryVal = entry.values['category'] !== undefined ? String(entry.values['category']) : '';
+      const skillsVal = entry.values['skills'] !== undefined ? String(entry.values['skills']) : '';
+
+      if (categoryVal && skillsVal) {
+        children.push(
+          new Paragraph({
+            spacing: { before: 20, after: 20, line: 240 },
+            children: [
+              new TextRun({
+                text: categoryVal.endsWith(':') ? `${categoryVal} ` : `${categoryVal}: `,
+                bold: true,
+                font: FONT_FAMILY,
+                size: 21,
+              }),
+              new TextRun({
+                text: skillsVal,
+                font: FONT_FAMILY,
+                size: 21,
+              }),
+            ],
+          })
+        );
+        return;
+      }
+
       const primaryField = section.fields[0];
       const dateField = section.fields.find((f) => f.type === 'date' || f.type === 'dateRange');
       const locationField = section.fields.find((f) => f.type === 'location');

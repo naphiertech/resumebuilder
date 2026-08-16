@@ -110,6 +110,20 @@ export const DeveloperPdfDocument: React.FC<DeveloperPdfDocumentProps> = ({ data
       <View key={section.id} style={styles.section}>
         <Text style={styles.sectionTitle}>{section.title.toUpperCase()}</Text>
         {section.entries.map((entry) => {
+          const categoryVal = entry.values['category'] !== undefined ? String(entry.values['category']) : '';
+          const skillsVal = entry.values['skills'] !== undefined ? String(entry.values['skills']) : '';
+
+          if (categoryVal && skillsVal) {
+            return (
+              <View key={entry.id} style={styles.additionalRow}>
+                <Text style={{ fontSize: 10 }}>
+                  <Text style={styles.bold}>{categoryVal.endsWith(':') ? categoryVal : `${categoryVal}:`} </Text>
+                  <Text>{skillsVal}</Text>
+                </Text>
+              </View>
+            );
+          }
+
           const primaryField = section.fields[0];
           const dateField = section.fields.find((f) => f.type === 'date' || f.type === 'dateRange');
           const locationField = section.fields.find((f) => f.type === 'location');

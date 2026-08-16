@@ -13,6 +13,7 @@ import { Pricing } from './components/Pricing';
 import { FAQ } from './components/FAQ';
 import { FinalCTA } from './components/FinalCTA';
 import { Footer } from './components/Footer';
+import { useResumeStore } from '../features/resume/store/resumeStore';
 
 interface LandingPageProps {
   onOpenEditor: () => void;
@@ -20,10 +21,15 @@ interface LandingPageProps {
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
   const [isLoaded, setIsLoaded] = useState(false);
+  const setImportModalOpen = useResumeStore((state) => state.setImportModalOpen);
 
   const handleLoaderComplete = useCallback(() => {
     setIsLoaded(true);
   }, []);
+
+  const handleOpenImporter = () => {
+    setImportModalOpen(true);
+  };
 
   useEffect(() => {
     // Update page title for marketing landing page
@@ -42,12 +48,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
         }`}
       >
         {/* Sticky Compact Navbar */}
-        <Navbar onOpenEditor={onOpenEditor} />
+        <Navbar onOpenEditor={onOpenEditor} onImportResume={handleOpenImporter} />
 
         {/* Main Content Sections */}
         <main className="flex-1">
           {/* 1. Hero Section with Real Browser Workspace Showcase */}
-          <Hero onOpenEditor={onOpenEditor} />
+          <Hero onOpenEditor={onOpenEditor} onImportResume={handleOpenImporter} />
 
           {/* 2. Feature Grid with Interactive UI previews */}
           <FeatureGrid />

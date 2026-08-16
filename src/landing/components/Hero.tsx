@@ -1,12 +1,13 @@
 import React from 'react';
-import { Check, Sparkles, MoveRight } from 'lucide-react';
+import { Check, Sparkles, UploadCloud } from 'lucide-react';
 import { HERO_CONTENT } from '../data/landingContent';
 
 interface HeroProps {
   onOpenEditor: () => void;
+  onImportResume: () => void;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onOpenEditor }) => {
+export const Hero: React.FC<HeroProps> = ({ onOpenEditor, onImportResume }) => {
   return (
     <section className="relative pt-12 sm:pt-20 pb-16 sm:pb-24 overflow-hidden landing-dots">
       {/* Background radial glow */}
@@ -32,23 +33,24 @@ export const Hero: React.FC<HeroProps> = ({ onOpenEditor }) => {
           {HERO_CONTENT.subtitle}
         </p>
 
-        {/* CTA Buttons */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-8 sm:mb-10">
+        {/* Dual Primary CTA Options: Create From Scratch & Import Existing Resume */}
+        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-8 sm:mb-10 max-w-md sm:max-w-none mx-auto">
           <button
             type="button"
             onClick={onOpenEditor}
             className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all active:scale-[0.98]"
           >
-            <span>{HERO_CONTENT.ctaPrimary}</span>
+            <span>Create From Scratch →</span>
           </button>
 
-          <a
-            href="#how-it-works"
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-1.5 px-6 py-3.5 rounded-xl border border-gray-200 hover:border-gray-300 bg-background/80 text-ink text-sm font-medium transition-all"
+          <button
+            type="button"
+            onClick={onImportResume}
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-background/90 text-ink text-sm font-medium transition-all shadow-xs active:scale-[0.98]"
           >
-            <span>{HERO_CONTENT.ctaSecondary}</span>
-            <MoveRight className="w-3.5 h-3.5 text-gray-400" />
-          </a>
+            <UploadCloud className="w-4 h-4 text-orange-600" />
+            <span>Import Existing Resume</span>
+          </button>
         </div>
 
         {/* Supporting Points */}

@@ -5,13 +5,21 @@ import { EditorWorkspace } from './components/editor/EditorWorkspace';
 import { ResumePreviewContainer } from './components/preview/ResumePreviewContainer';
 import { FocusPreview } from './components/preview/FocusPreview';
 import { ExportModal } from './components/export/ExportModal';
+import { ResumeImportModal } from './components/importer/ResumeImportModal';
 import { LandingPage } from './landing/LandingPage';
 import { Edit3, Eye } from 'lucide-react';
 
 export type AppRoute = 'landing' | 'editor';
 
 export const App: React.FC = () => {
-  const { theme, focusMode, activeMobileTab, setActiveMobileTab } = useResumeStore();
+  const { 
+    theme, 
+    focusMode, 
+    activeMobileTab, 
+    setActiveMobileTab,
+    importModalOpen,
+    setImportModalOpen,
+  } = useResumeStore();
 
   // Detect initial route from URL path or hash
   const getInitialRoute = (): AppRoute => {
@@ -63,7 +71,16 @@ export const App: React.FC = () => {
 
   // Route 1: Public Marketing Landing Page
   if (route === 'landing') {
-    return <LandingPage onOpenEditor={() => navigateTo('editor')} />;
+    return (
+      <>
+        <LandingPage onOpenEditor={() => navigateTo('editor')} />
+        <ResumeImportModal
+          isOpen={importModalOpen}
+          onClose={() => setImportModalOpen(false)}
+          onSuccess={() => navigateTo('editor')}
+        />
+      </>
+    );
   }
 
   // Route 2: Full Resume Editor Workspace
@@ -128,6 +145,12 @@ export const App: React.FC = () => {
 
       {/* Export Modal Dialog */}
       <ExportModal />
+
+      {/* Resume Importer Modal */}
+      <ResumeImportModal
+        isOpen={importModalOpen}
+        onClose={() => setImportModalOpen(false)}
+      />
     </div>
   );
 };
