@@ -8,7 +8,9 @@ import {
   SectionConfidenceInfo,
   FieldConfidence,
   CoverageAuditResult,
-  PageLayoutType
+  PageLayoutType,
+  ResumeDocumentValidationResult,
+  FourFactorConfidence
 } from '../types';
 
 export function calculateConfidenceAndWarnings(
@@ -20,7 +22,8 @@ export function calculateConfidenceAndWarnings(
   fileSize: number,
   sourceFormat: 'pdf' | 'docx',
   isScanned?: boolean,
-  layoutType: PageLayoutType = 'single-column'
+  layoutType: PageLayoutType = 'single-column',
+  documentValidation?: ResumeDocumentValidationResult
 ): {
   warnings: ImportWarning[];
   statistics: ImportStatistics;
@@ -282,11 +285,45 @@ export function calculateConfidenceAndWarnings(
       ? `${(fileSize / 1024).toFixed(1)} KB`
       : `${(fileSize / (1024 * 1024)).toFixed(1)} MB`;
 
+  // Calculate Four-Factor Confidence Scores:
+  // 1. Resume Detection: From multi-signal validator
+  const resumeDetection = documentValidation
+    ? documentValidation.confidence
+    : (isScanned ? 35 : Math.max(10, Math.min(100, scorePoints)));
+
+  // 2. Layout Understanding: Structural clarity, multi-column and block coherence
+  let layoutScore = isScanned ? 45 : 95;
+  if (layoutType === 'two-column-equal' || layoutType === 'sidebar-left' || layoutType === 'sidebar-right') {
+    layoutScore = Math.min(98, layoutScore + 3);
+  }
+  if (blocks.length >= 3) {
+    layoutScore = Math.min(98, layoutScore + 2);
+  }
+  const layoutUnderstanding = isScanned ? 40 : Math.max(50, Math.min(99, layoutScore));
+
+  // 3. Field Extraction: Average of field and section confidences
+  const sectionScores = sectionConfidence.map((s) => s.confidenceScore);
+  const avgSectionScore = sectionScores.length > 0
+    ? sectionScores.reduce((a, b) => a + b, 0) / sectionScores.length
+    : 85;
+  const fieldExtraction = Math.max(20, Math.min(99, Math.round(avgSectionScore)));
+
+  // 4. Content Preservation: Coverage audit percentage
+  const contentPreservation = Math.max(10, Math.min(100, Math.round(coverageRatio * 100)));
+
+  const fourFactorConfidence: FourFactorConfidence = {
+    resumeDetection,
+    layoutUnderstanding,
+    fieldExtraction,
+    contentPreservation,
+  };
+
   const statistics: ImportStatistics = {
     totalItems,
     sectionsDetected: blocks.length,
     customSectionsCount,
     confidenceScore: Math.max(10, Math.min(100, scorePoints)),
+    fourFactorConfidence,
     warningsCount: warnings.length + needsReviewItems.length,
     sourceFormat,
     fileName,

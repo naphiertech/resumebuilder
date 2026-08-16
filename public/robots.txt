@@ -1,0 +1,10 @@
+# Robots.txt for Naphix Resume Builder
+User-agent: *
+Allow: /
+
+# Private Application Routes & API Endpoints
+Disallow: /api/
+Disallow: /editor
+
+# Sitemap Location
+Sitemap: https://naphix-resume.netlify.app/sitemap.xml

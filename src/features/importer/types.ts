@@ -136,11 +136,19 @@ export interface NeedsReviewItem {
   appliedActionId?: string;
 }
 
+export interface FieldSourceEvidence {
+  page?: number;
+  x?: number;
+  y?: number;
+  rawText?: string;
+}
+
 export interface FieldConfidence {
   fieldName: string;
   value: string;
   confidenceLevel: ConfidenceLevel;
   confidenceScore: number;
+  source?: FieldSourceEvidence;
 }
 
 export interface SectionConfidenceInfo {
@@ -193,17 +201,46 @@ export interface CoverageAuditResult {
   unmatchedTokens: string[];
 }
 
+export interface FourFactorConfidence {
+  resumeDetection: number;     // "Does this look like a resume?"
+  layoutUnderstanding: number; // "Did we understand the document structure?"
+  fieldExtraction: number;     // "How confident are we about the fields we created?"
+  contentPreservation: number; // "How much meaningful source content survived the import?"
+}
+
 export interface ImportStatistics {
   totalItems: number;
   sectionsDetected: number;
   customSectionsCount: number;
   confidenceScore: number;
+  fourFactorConfidence: FourFactorConfidence;
   warningsCount: number;
   sourceFormat: SupportedFileType;
   fileName: string;
   fileSizeFormatted: string;
   layoutDetected?: PageLayoutType;
   coverageRatio?: number;
+}
+
+export interface DocumentValidationSignal {
+  category: 'contact' | 'education' | 'experience' | 'skills' | 'projects' | 'structure' | 'negative';
+  name: string;
+  isPositive: boolean;
+  scoreImpact: number;
+  evidence?: string;
+}
+
+export type ResumeConfidenceTier = 'high' | 'likely' | 'uncertain' | 'low';
+
+export interface ResumeDocumentValidationResult {
+  isResume: boolean;
+  confidence: number; // 0 to 100
+  tier: ResumeConfidenceTier;
+  signals: DocumentValidationSignal[];
+  detectedPositiveSignals: string[];
+  detectedNegativeSignals: string[];
+  warnings: string[];
+  recommendation: 'proceed' | 'warn' | 'prompt_anyway';
 }
 
 export interface ImportParseResult {
@@ -217,5 +254,57 @@ export interface ImportParseResult {
   statistics: ImportStatistics;
   layoutResult?: DocumentLayoutResult;
   coverageAudit?: CoverageAuditResult;
+  documentValidation?: ResumeDocumentValidationResult;
   isScannedPdf?: boolean;
 }
+
+// ----------------------------------------------------
+// Real-time Pipeline Progress Types
+// ----------------------------------------------------
+
+export type ImportStageId =
+  | 'uploading'
+  | 'reading'
+  | 'layout'
+  | 'reading-order'
+  | 'sections'
+  | 'personal'
+  | 'education'
+  | 'experience'
+  | 'projects'
+  | 'skills'
+  | 'custom'
+  | 'validation'
+  | 'preparing'
+  | 'complete';
+
+export interface StageStatus {
+  id: ImportStageId;
+  label: string;
+  status: 'pending' | 'in-progress' | 'completed' | 'skipped' | 'failed';
+  detail?: string;
+  itemCount?: number;
+}
+
+export interface DetectedSectionSummary {
+  id: string;
+  title: string;
+  type: DetectedSectionType;
+  isCustom?: boolean;
+  itemCount?: number;
+}
+
+export interface ImportProgressState {
+  stage: ImportStageId;
+  progressPercent: number; // 0 to 100
+  message: string;
+  stages: StageStatus[];
+  detectedSections: DetectedSectionSummary[];
+  detectedLayout?: PageLayoutType;
+  totalItemsDetected: number;
+  pagesCount?: number;
+  documentValidation?: ResumeDocumentValidationResult;
+  error?: string;
+}
+
+export type ProgressCallback = (progress: ImportProgressState) => void;

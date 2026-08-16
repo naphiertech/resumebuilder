@@ -12,9 +12,11 @@ import {
   FileText,
   MoreVertical,
   ChevronLeft,
-  UploadCloud
+  UploadCloud,
+  Sparkles
 } from 'lucide-react';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
+import { useJobMatchStore } from '../../features/jobMatch/store/jobMatchStore';
 import { Button } from '../ui/Button';
 
 interface EditorHeaderProps {
@@ -156,6 +158,18 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
           Import
         </Button>
 
+        {/* Job Match AI Button */}
+        <Button
+          variant="ghost"
+          size="xs"
+          onClick={() => useJobMatchStore.getState().setIsOpen(true)}
+          title="Analyze Resume against Job Description with Gemini AI"
+          className="h-7 px-2 text-[11px] text-orange-700 dark:text-orange-300 hover:text-orange-600 hidden md:flex items-center gap-1 font-semibold bg-orange-50/80 dark:bg-orange-950/40 border border-orange-200/80 dark:border-orange-900/60 rounded-md"
+          icon={<Sparkles className="w-3.5 h-3.5 text-orange-600 dark:text-orange-400" />}
+        >
+          Job Match
+        </Button>
+
         {/* Desktop Revert / Clear */}
         <Button
           variant="ghost"
@@ -189,7 +203,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
 
       {/* Right side controls: More Menu (Mobile), Theme, Focus, Export */}
       <div className="flex items-center gap-1 sm:gap-2 shrink-0">
-        {/* Compact Mobile More Actions Menu (Import, Reset, Clear, Focus) */}
+        {/* Compact Mobile More Actions Menu (Job Match, Import, Reset, Clear, Focus) */}
         <div className="relative lg:hidden" ref={moreMenuRef}>
           <Button
             variant="ghost"
@@ -204,6 +218,18 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
 
           {isMoreMenuOpen && (
             <div className="absolute right-0 top-full mt-1.5 w-48 bg-background border border-gray-200 rounded-xl shadow-bryl-card py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+              <button
+                type="button"
+                onClick={() => {
+                  setIsMoreMenuOpen(false);
+                  useJobMatchStore.getState().setIsOpen(true);
+                }}
+                className="w-full flex items-center gap-2 px-3 py-2 text-xs text-left text-ink hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors font-medium"
+              >
+                <Sparkles className="w-3.5 h-3.5 text-orange-600" />
+                <span>Job Match (Gemini AI)</span>
+              </button>
+
               <button
                 type="button"
                 onClick={() => {

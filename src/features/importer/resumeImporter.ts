@@ -14,7 +14,18 @@ import {
   parseAdditionalInfo,
 } from './parsers/fieldMapper';
 import { calculateConfidenceAndWarnings } from './parsers/confidenceScorer';
-import { FileValidationResult, ImportParseResult, SupportedFileType, ClassifiedContentItem } from './types';
+import { validateResumeDocument } from './parsers/resumeDocumentValidator';
+import {
+  FileValidationResult,
+  ImportParseResult,
+  SupportedFileType,
+  ClassifiedContentItem,
+  ImportStageId,
+  StageStatus,
+  DetectedSectionSummary,
+  ImportProgressState,
+  ProgressCallback,
+} from './types';
 
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
@@ -68,29 +79,143 @@ export function validateResumeFile(file: File): FileValidationResult {
 }
 
 /**
- * Universal Resume Importer: Coordinates the full layout-aware, format-agnostic parsing pipeline.
+ * Creates default list of pipeline stages.
  */
-export async function parseResumeDocument(file: File): Promise<ImportParseResult> {
+function createInitialStageList(): StageStatus[] {
+  return [
+    { id: 'uploading', label: 'Uploading document', status: 'pending' },
+    { id: 'reading', label: 'Reading document structure', status: 'pending' },
+    { id: 'layout', label: 'Analyzing layout & columns', status: 'pending' },
+    { id: 'reading-order', label: 'Reconstructing reading order', status: 'pending' },
+    { id: 'sections', label: 'Detecting sections & headings', status: 'pending' },
+    { id: 'personal', label: 'Extracting personal information', status: 'pending' },
+    { id: 'education', label: 'Extracting education', status: 'pending' },
+    { id: 'experience', label: 'Extracting work experience', status: 'pending' },
+    { id: 'projects', label: 'Extracting projects', status: 'pending' },
+    { id: 'skills', label: 'Extracting skills & certifications', status: 'pending' },
+    { id: 'custom', label: 'Detecting custom sections', status: 'pending' },
+    { id: 'validation', label: 'Validating content & coverage', status: 'pending' },
+    { id: 'preparing', label: 'Preparing visual editor', status: 'pending' },
+  ];
+}
+
+/**
+ * Helper to yield to main event loop so React can render intermediate state smoothly.
+ */
+function yieldFrame(delayMs = 80): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, delayMs));
+}
+
+/**
+ * Universal Resume Importer: Coordinates the full layout-aware, format-agnostic parsing pipeline
+ * with real-time staged progress emission.
+ */
+export async function parseResumeDocument(
+  file: File,
+  onProgress?: ProgressCallback
+): Promise<ImportParseResult> {
+  const stages = createInitialStageList();
+  const detectedSections: DetectedSectionSummary[] = [];
+  let totalItemsDetected = 0;
+
+  const emit = (
+    stageId: ImportStageId,
+    progressPercent: number,
+    message: string,
+    extra?: Partial<ImportProgressState>
+  ) => {
+    if (!onProgress) return;
+    onProgress({
+      stage: stageId,
+      progressPercent: Math.min(100, Math.max(0, Math.round(progressPercent))),
+      message,
+      stages: [...stages],
+      detectedSections: [...detectedSections],
+      totalItemsDetected,
+      ...extra,
+    });
+  };
+
+  const updateStage = (
+    id: ImportStageId,
+    status: StageStatus['status'],
+    detail?: string,
+    itemCount?: number
+  ) => {
+    const idx = stages.findIndex((s) => s.id === id);
+    if (idx !== -1) {
+      stages[idx] = {
+        ...stages[idx],
+        status,
+        detail: detail !== undefined ? detail : stages[idx].detail,
+        itemCount: itemCount !== undefined ? itemCount : stages[idx].itemCount,
+      };
+    }
+  };
+
+  // ----------------------------------------------------
+  // Stage 1: Upload & Validate
+  // ----------------------------------------------------
+  updateStage('uploading', 'in-progress', 'Validating format and size...');
+  emit('uploading', 5, 'Validating file format and size...');
+  await yieldFrame(60);
+
   const validation = validateResumeFile(file);
   if (!validation.isValid || !validation.fileType) {
+    updateStage('uploading', 'failed', validation.error || 'Invalid file');
+    emit('uploading', 5, validation.error || 'Invalid file', { error: validation.error });
     throw new Error(validation.error || 'Invalid resume file.');
   }
 
-  // 1. Raw Layout Token Extraction
+  updateStage('uploading', 'completed', `${validation.fileType.toUpperCase()} · ${validation.fileSizeFormatted}`);
+  emit('reading', 12, 'Reading document content and typography...');
+  await yieldFrame(60);
+
+  // ----------------------------------------------------
+  // Stage 2: Raw Document Reading & Token Extraction
+  // ----------------------------------------------------
+  updateStage('reading', 'in-progress', 'Extracting text and spatial coordinates...');
+  emit('reading', 18, 'Extracting text tokens and font styling...');
+
   const extractionResult =
     validation.fileType === 'pdf'
       ? await extractPdfTokens(file)
       : await extractDocxTokens(file);
 
   if (extractionResult.tokens.length === 0 && extractionResult.lines.length === 0) {
-    throw new Error(
+    const readErr =
       validation.fileType === 'pdf'
-        ? 'Could not extract text from this PDF. It may be scanned or image-based.'
-        : 'The document appears to be empty or unreadable.'
-    );
+        ? 'Could not extract selectable text from this PDF. It may be scanned or image-based.'
+        : 'The document appears to be empty or unreadable.';
+    updateStage('reading', 'failed', readErr);
+    emit('reading', 18, readErr, { error: readErr });
+    throw new Error(readErr);
   }
 
-  // 2. Layout Analysis & Reading Order Reconstruction
+  const pagesCount = extractionResult.pagesCount || 1;
+  const documentValidation = validateResumeDocument(
+    extractionResult.rawText,
+    extractionResult.lines,
+    extractionResult.tokens
+  );
+
+  updateStage(
+    'reading',
+    'completed',
+    `${pagesCount} page${pagesCount > 1 ? 's' : ''} · ${documentValidation.confidence}% Resume Match`
+  );
+  emit('layout', 28, 'Analyzing page layout geometry & column gutters...', {
+    pagesCount,
+    documentValidation,
+  });
+  await yieldFrame(70);
+
+  // ----------------------------------------------------
+  // Stage 3: Layout Analysis & Column Detection
+  // ----------------------------------------------------
+  updateStage('layout', 'in-progress', 'Detecting columns and sidebar structures...');
+  emit('layout', 35, 'Detecting column boundaries and gutters...', { pagesCount });
+
   const pageDims = 'pageDimensions' in extractionResult ? (extractionResult as any).pageDimensions : [];
   const layoutResult = reconstructDocumentReadingOrder(
     extractionResult.tokens,
@@ -98,135 +223,275 @@ export async function parseResumeDocument(file: File): Promise<ImportParseResult
     pageDims
   );
 
-  // 3. Block & Semantic Section Segmentation
-  const blocks = segmentOrderedLinesIntoBlocks(
-    layoutResult.orderedLines.length > 0 ? layoutResult.orderedLines : extractionResult.lines
-  );
+  const layoutLabel =
+    layoutResult.layoutType === 'sidebar-left'
+      ? 'Left Sidebar layout'
+      : layoutResult.layoutType === 'sidebar-right'
+      ? 'Right Sidebar layout'
+      : layoutResult.layoutType === 'two-column-equal'
+      ? '2-Column layout'
+      : 'Single Column layout';
 
-  // 4. Section Aggregation and Field Mapping (preserving source sequence)
-  const personalLines: string[] = [];
-  const education: ReturnType<typeof parseEducationEntries>['entries'] = [];
-  const workExperience: ReturnType<typeof parseWorkExperienceEntries>['entries'] = [];
-  const projects: ReturnType<typeof parseProjectEntries>['entries'] = [];
-  const activities: ReturnType<typeof parseActivityEntries>['entries'] = [];
-  const customSectionsMap: Record<string, CustomSection> = {};
-  const allClassifiedItems: ClassifiedContentItem[] = [];
+  updateStage('layout', 'completed', layoutLabel);
+  emit('reading-order', 44, 'Reconstructing logical reading stream...', {
+    detectedLayout: layoutResult.layoutType,
+    pagesCount,
+  });
+  await yieldFrame(70);
 
-  const rawSkillsLines: string[] = [];
-  const rawCertLines: string[] = [];
-  const rawLangLines: string[] = [];
+  // ----------------------------------------------------
+  // Stage 4: Reading Order Reconstruction
+  // ----------------------------------------------------
+  updateStage('reading-order', 'in-progress', 'Sequencing headers, body, and sidebars...');
+  emit('reading-order', 50, 'Sequencing layout blocks across pages...');
 
-  const sectionOrder: SectionId[] = ['personal'];
+  const orderedLines = layoutResult.orderedLines.length > 0 ? layoutResult.orderedLines : extractionResult.lines;
+  updateStage('reading-order', 'completed', `${orderedLines.length} text lines ordered`);
+  emit('sections', 56, 'Segmenting and classifying resume sections...');
+  await yieldFrame(70);
+
+  // ----------------------------------------------------
+  // Stage 5: Section Detection & Block Segmentation
+  // ----------------------------------------------------
+  updateStage('sections', 'in-progress', 'Identifying section headings...');
+  emit('sections', 62, 'Detecting canonical and custom section boundaries...');
+
+  const blocks = segmentOrderedLinesIntoBlocks(orderedLines);
 
   for (const block of blocks) {
-    switch (block.type) {
-      case 'personal':
-      case 'summary':
-        personalLines.push(...block.lines);
-        break;
+    if (block.type !== 'personal') {
+      const isCustom = block.type === 'custom' || block.type === 'unknown';
+      detectedSections.push({
+        id: block.id,
+        title: block.suggestedCustomTitle || block.originalHeading,
+        type: block.type,
+        isCustom,
+      });
+    }
+  }
 
-      case 'skills': {
-        rawSkillsLines.push(...block.lines);
-        const { customSection, classified } = parseSkillsCustomSection(block);
-        customSectionsMap[customSection.id] = customSection;
-        if (!sectionOrder.includes(customSection.id)) {
-          sectionOrder.push(customSection.id);
-        }
-        allClassifiedItems.push(...classified);
-        break;
-      }
+  updateStage('sections', 'completed', `${blocks.length} sections identified`);
+  emit('personal', 68, 'Extracting personal contact details...', {
+    detectedSections: [...detectedSections],
+  });
+  await yieldFrame(70);
 
-      case 'workExperience': {
-        const { entries, classified } = parseWorkExperienceEntries(block.lines);
-        workExperience.push(...entries);
-        if (!sectionOrder.includes('workExperience')) {
-          sectionOrder.push('workExperience');
-        }
-        allClassifiedItems.push(...classified);
-        break;
-      }
-
-      case 'projects': {
-        const { entries, classified } = parseProjectEntries(block.lines);
-        projects.push(...entries);
-        if (!sectionOrder.includes('projects')) {
-          sectionOrder.push('projects');
-        }
-        allClassifiedItems.push(...classified);
-        break;
-      }
-
-      case 'education': {
-        const { entries, classified } = parseEducationEntries(block.lines);
-        education.push(...entries);
-        if (!sectionOrder.includes('education')) {
-          sectionOrder.push('education');
-        }
-        allClassifiedItems.push(...classified);
-        break;
-      }
-
-      case 'certifications': {
-        rawCertLines.push(...block.lines);
-        const { customSection, classified } = parseListCustomSection(
-          block,
-          block.originalHeading || 'CERTIFICATIONS & TRAINING'
-        );
-        customSectionsMap[customSection.id] = customSection;
-        if (!sectionOrder.includes(customSection.id)) {
-          sectionOrder.push(customSection.id);
-        }
-        allClassifiedItems.push(...classified);
-        break;
-      }
-
-      case 'awards': {
-        const { customSection, classified } = parseListCustomSection(
-          block,
-          block.originalHeading || 'ACHIEVEMENTS'
-        );
-        customSectionsMap[customSection.id] = customSection;
-        if (!sectionOrder.includes(customSection.id)) {
-          sectionOrder.push(customSection.id);
-        }
-        allClassifiedItems.push(...classified);
-        break;
-      }
-
-      case 'activities': {
-        const { entries, classified } = parseActivityEntries(block.lines);
-        activities.push(...entries);
-        if (!sectionOrder.includes('activities')) {
-          sectionOrder.push('activities');
-        }
-        allClassifiedItems.push(...classified);
-        break;
-      }
-
-      case 'volunteer':
-      case 'publications':
-      case 'languages':
-      case 'references':
-      case 'custom':
-      case 'unknown':
-      default: {
-        const { customSection, classified } = parseCustomSection(block);
-        customSectionsMap[customSection.id] = customSection;
-        if (!sectionOrder.includes(customSection.id)) {
-          sectionOrder.push(customSection.id);
-        }
-        allClassifiedItems.push(...classified);
-        break;
-      }
+  // ----------------------------------------------------
+  // Stage 6: Extraction of Personal Information
+  // ----------------------------------------------------
+  updateStage('personal', 'in-progress', 'Parsing name, email, phone, location...');
+  const personalLines: string[] = [];
+  for (const b of blocks) {
+    if (b.type === 'personal' || b.type === 'summary') {
+      personalLines.push(...b.lines);
     }
   }
 
   const { personalInfo, classified: personalClassified } = parsePersonalInfo(personalLines);
-  allClassifiedItems.push(...personalClassified);
+  const allClassifiedItems: ClassifiedContentItem[] = [...personalClassified];
+
+  let personalFieldCount = 0;
+  if (personalInfo.fullName) personalFieldCount++;
+  if (personalInfo.email) personalFieldCount++;
+  if (personalInfo.phone) personalFieldCount++;
+  if (personalInfo.location) personalFieldCount++;
+  if (personalInfo.linkedin) personalFieldCount++;
+  if (personalInfo.github) personalFieldCount++;
+  totalItemsDetected += personalFieldCount;
+
+  updateStage('personal', 'completed', `${personalFieldCount} contact fields`);
+  emit('education', 74, 'Extracting education credentials...', {
+    totalItemsDetected,
+  });
+  await yieldFrame(60);
+
+  // ----------------------------------------------------
+  // Stage 7: Education Extraction
+  // ----------------------------------------------------
+  const eduBlocks = blocks.filter((b) => b.type === 'education');
+  const education: ReturnType<typeof parseEducationEntries>['entries'] = [];
+
+  if (eduBlocks.length > 0) {
+    updateStage('education', 'in-progress', 'Parsing degrees, institutions, dates...');
+    for (const b of eduBlocks) {
+      const { entries, classified } = parseEducationEntries(b.lines);
+      education.push(...entries);
+      allClassifiedItems.push(...classified);
+    }
+    totalItemsDetected += education.length;
+    updateStage('education', 'completed', `${education.length} degree${education.length === 1 ? '' : 's'}`);
+  } else {
+    updateStage('education', 'skipped', 'Not present');
+  }
+
+  emit('experience', 80, 'Extracting work experience & responsibilities...', {
+    totalItemsDetected,
+  });
+  await yieldFrame(60);
+
+  // ----------------------------------------------------
+  // Stage 8: Work Experience Extraction
+  // ----------------------------------------------------
+  const workBlocks = blocks.filter((b) => b.type === 'workExperience');
+  const workExperience: ReturnType<typeof parseWorkExperienceEntries>['entries'] = [];
+
+  if (workBlocks.length > 0) {
+    updateStage('experience', 'in-progress', 'Parsing positions, companies, bullet points...');
+    for (const b of workBlocks) {
+      const { entries, classified } = parseWorkExperienceEntries(b.lines);
+      workExperience.push(...entries);
+      allClassifiedItems.push(...classified);
+    }
+    totalItemsDetected += workExperience.length;
+    updateStage('experience', 'completed', `${workExperience.length} position${workExperience.length === 1 ? '' : 's'}`);
+  } else {
+    updateStage('experience', 'skipped', 'Not present');
+  }
+
+  emit('projects', 85, 'Extracting projects & key achievements...', {
+    totalItemsDetected,
+  });
+  await yieldFrame(60);
+
+  // ----------------------------------------------------
+  // Stage 9: Projects Extraction
+  // ----------------------------------------------------
+  const projBlocks = blocks.filter((b) => b.type === 'projects');
+  const projects: ReturnType<typeof parseProjectEntries>['entries'] = [];
+
+  if (projBlocks.length > 0) {
+    updateStage('projects', 'in-progress', 'Parsing project names and tech stacks...');
+    for (const b of projBlocks) {
+      const { entries, classified } = parseProjectEntries(b.lines);
+      projects.push(...entries);
+      allClassifiedItems.push(...classified);
+    }
+    totalItemsDetected += projects.length;
+    updateStage('projects', 'completed', `${projects.length} project${projects.length === 1 ? '' : 's'}`);
+  } else {
+    updateStage('projects', 'skipped', 'Not present');
+  }
+
+  emit('skills', 90, 'Extracting skills, certifications, and tools...', {
+    totalItemsDetected,
+  });
+  await yieldFrame(60);
+
+  // ----------------------------------------------------
+  // Stage 10: Skills & Certifications Extraction
+  // ----------------------------------------------------
+  updateStage('skills', 'in-progress', 'Categorizing technologies and credentials...');
+  const customSectionsMap: Record<string, CustomSection> = {};
+  const sectionOrder: SectionId[] = ['personal'];
+
+  const rawSkillsLines: string[] = [];
+  const rawCertLines: string[] = [];
+  const rawLangLines: string[] = [];
+  const activities: ReturnType<typeof parseActivityEntries>['entries'] = [];
+
+  for (const block of blocks) {
+    if (block.type === 'skills') {
+      rawSkillsLines.push(...block.lines);
+      const { customSection, classified } = parseSkillsCustomSection(block);
+      customSectionsMap[customSection.id] = customSection;
+      totalItemsDetected += customSection.entries.length;
+      if (!sectionOrder.includes(customSection.id)) {
+        sectionOrder.push(customSection.id);
+      }
+      allClassifiedItems.push(...classified);
+    } else if (block.type === 'certifications') {
+      rawCertLines.push(...block.lines);
+      const { customSection, classified } = parseListCustomSection(
+        block,
+        block.originalHeading || 'CERTIFICATIONS & TRAINING'
+      );
+      customSectionsMap[customSection.id] = customSection;
+      totalItemsDetected += customSection.entries.length;
+      if (!sectionOrder.includes(customSection.id)) {
+        sectionOrder.push(customSection.id);
+      }
+      allClassifiedItems.push(...classified);
+    } else if (block.type === 'awards') {
+      const { customSection, classified } = parseListCustomSection(
+        block,
+        block.originalHeading || 'ACHIEVEMENTS'
+      );
+      customSectionsMap[customSection.id] = customSection;
+      totalItemsDetected += customSection.entries.length;
+      if (!sectionOrder.includes(customSection.id)) {
+        sectionOrder.push(customSection.id);
+      }
+      allClassifiedItems.push(...classified);
+    } else if (block.type === 'activities') {
+      const { entries, classified } = parseActivityEntries(block.lines);
+      activities.push(...entries);
+      totalItemsDetected += entries.length;
+      if (!sectionOrder.includes('activities')) {
+        sectionOrder.push('activities');
+      }
+      allClassifiedItems.push(...classified);
+    } else if (block.type === 'workExperience') {
+      if (!sectionOrder.includes('workExperience')) {
+        sectionOrder.push('workExperience');
+      }
+    } else if (block.type === 'projects') {
+      if (!sectionOrder.includes('projects')) {
+        sectionOrder.push('projects');
+      }
+    } else if (block.type === 'education') {
+      if (!sectionOrder.includes('education')) {
+        sectionOrder.push('education');
+      }
+    }
+  }
 
   const additional = parseAdditionalInfo(rawSkillsLines, rawCertLines, rawLangLines);
+  updateStage('skills', 'completed', 'Skills & certs mapped');
 
-  // Append any standard sections not present at end
+  emit('custom', 94, 'Structuring custom sections & preserving headings...', {
+    totalItemsDetected,
+  });
+  await yieldFrame(60);
+
+  // ----------------------------------------------------
+  // Stage 11: Custom Sections Extraction
+  // ----------------------------------------------------
+  updateStage('custom', 'in-progress', 'Preserving non-standard sections...');
+  const customBlocks = blocks.filter(
+    (b) =>
+      b.type === 'volunteer' ||
+      b.type === 'publications' ||
+      b.type === 'languages' ||
+      b.type === 'references' ||
+      b.type === 'custom' ||
+      b.type === 'unknown'
+  );
+
+  if (customBlocks.length > 0) {
+    for (const block of customBlocks) {
+      const { customSection, classified } = parseCustomSection(block);
+      customSectionsMap[customSection.id] = customSection;
+      totalItemsDetected += customSection.entries.length;
+      if (!sectionOrder.includes(customSection.id)) {
+        sectionOrder.push(customSection.id);
+      }
+      allClassifiedItems.push(...classified);
+    }
+    updateStage('custom', 'completed', `${customBlocks.length} custom section${customBlocks.length === 1 ? '' : 's'}`);
+  } else {
+    updateStage('custom', 'skipped', 'None required');
+  }
+
+  emit('validation', 97, 'Auditing content coverage & calculating confidence...', {
+    totalItemsDetected,
+  });
+  await yieldFrame(60);
+
+  // ----------------------------------------------------
+  // Stage 12: Content Validation & Final Schema
+  // ----------------------------------------------------
+  updateStage('validation', 'in-progress', 'Comparing source words against structured model...');
+
   for (const defId of DEFAULT_SECTION_ORDER) {
     if (!sectionOrder.includes(defId) && defId !== 'additional') {
       sectionOrder.push(defId);
@@ -244,7 +509,6 @@ export async function parseResumeDocument(file: File): Promise<ImportParseResult
     sectionOrder,
   };
 
-  // 5. Diagnostics, Field-Level Confidence, and Information Loss Audit
   const { warnings, statistics, needsReviewItems, sectionConfidence, coverageAudit } = calculateConfidenceAndWarnings(
     resumeData,
     blocks,
@@ -254,8 +518,18 @@ export async function parseResumeDocument(file: File): Promise<ImportParseResult
     file.size,
     validation.fileType,
     extractionResult.isScannedOrImageOnly,
-    layoutResult.layoutType
+    layoutResult.layoutType,
+    documentValidation
   );
+
+  const coveragePct = Math.round((coverageAudit?.coverageRatio || 1) * 100);
+  updateStage('validation', 'completed', `${coveragePct}% content coverage`);
+  updateStage('preparing', 'completed', `${statistics.totalItems} items ready`);
+
+  emit('complete', 100, 'Import completed successfully!', {
+    totalItemsDetected: statistics.totalItems,
+  });
+  await yieldFrame(80);
 
   return {
     resumeData,
@@ -268,6 +542,7 @@ export async function parseResumeDocument(file: File): Promise<ImportParseResult
     statistics,
     layoutResult,
     coverageAudit,
+    documentValidation,
     isScannedPdf: extractionResult.isScannedOrImageOnly,
   };
 }

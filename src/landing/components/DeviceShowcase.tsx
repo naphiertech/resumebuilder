@@ -38,9 +38,11 @@ export const DeviceShowcase: React.FC = () => {
               <div className="overflow-hidden rounded-b-md bg-background aspect-16/10">
                 <img
                   src="/landing/screenshots/desktop_100_percent_zoom.png"
-                  alt="Desktop Resume Workspace"
+                  alt="Desktop split-screen resume builder on laptop"
                   className="w-full h-full object-cover object-top"
                   loading="lazy"
+                  width="1000"
+                  height="625"
                 />
               </div>
             </div>
@@ -53,9 +55,11 @@ export const DeviceShowcase: React.FC = () => {
                 <div className="phone-screen rounded-[16px] xs:rounded-[20px] sm:rounded-[28px] md:rounded-[32px] overflow-hidden aspect-[9/19] bg-neutral-900 relative flex flex-col">
                   <img
                     src="/landing/screenshots/landing_page_mobile_wide.png"
-                    alt="Mobile Landing Page"
+                    alt="Mobile responsive resume preview on smartphone"
                     className="w-full h-full object-cover object-top"
                     loading="lazy"
+                    width="360"
+                    height="760"
                   />
                   {/* Home Indicator Bar */}
                   <div className="absolute bottom-1 sm:bottom-1.5 left-1/2 -translate-x-1/2 w-12 sm:w-20 h-0.5 sm:h-1 bg-neutral-900/40 dark:bg-neutral-100/40 rounded-full z-10 pointer-events-none" />

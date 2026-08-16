@@ -84,9 +84,12 @@ export const Hero: React.FC<HeroProps> = ({ onOpenEditor, onImportResume }) => {
             <div className="relative rounded-b-md overflow-hidden bg-background border border-neutral-200/20 aspect-16/10 sm:aspect-16/9.5">
               <img
                 src="/landing/screenshots/desktop_100_percent_zoom.png"
-                alt="Resume Editor Split Screen Workspace"
+                alt="CraftCV Resume Builder split-screen workspace with visual editor and live synchronized A4 preview"
                 className="w-full h-full object-cover object-top"
                 loading="eager"
+                fetchPriority="high"
+                width="1200"
+                height="750"
               />
 
               {/* Floating Live Sync Badge */}

@@ -6,7 +6,9 @@ import { ResumePreviewContainer } from './components/preview/ResumePreviewContai
 import { FocusPreview } from './components/preview/FocusPreview';
 import { ExportModal } from './components/export/ExportModal';
 import { ResumeImportModal } from './components/importer/ResumeImportModal';
+import { JobMatchModal } from './components/jobMatch/JobMatchModal';
 import { LandingPage } from './landing/LandingPage';
+import { usePageSeo } from './seo/usePageSeo';
 import { Edit3, Eye } from 'lucide-react';
 
 export type AppRoute = 'landing' | 'editor';
@@ -34,6 +36,9 @@ export const App: React.FC = () => {
   };
 
   const [route, setRoute] = useState<AppRoute>(getInitialRoute);
+
+  // Synchronize SEO tags, robots directives (index vs noindex), and JSON-LD
+  usePageSeo(route);
 
   const navigateTo = (newRoute: AppRoute) => {
     setRoute(newRoute);
@@ -151,6 +156,9 @@ export const App: React.FC = () => {
         isOpen={importModalOpen}
         onClose={() => setImportModalOpen(false)}
       />
+
+      {/* Job Match Gemini AI Modal */}
+      <JobMatchModal />
     </div>
   );
 };

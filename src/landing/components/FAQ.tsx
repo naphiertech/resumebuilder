@@ -25,10 +25,13 @@ export const FAQ: React.FC = () => {
           </p>
         </div>
 
-        {/* FAQ Accordion List */}
+        {/* FAQ Accordion List - Always rendered in DOM for SEO crawlability */}
         <div className="space-y-3">
           {FAQ_DATA.map((item, index) => {
             const isOpen = openIndex === index;
+            const contentId = `faq-answer-${index}`;
+            const headerId = `faq-header-${index}`;
+
             return (
               <div
                 key={item.question}
@@ -36,9 +39,11 @@ export const FAQ: React.FC = () => {
               >
                 <button
                   type="button"
+                  id={headerId}
                   onClick={() => toggleAccordion(index)}
                   className="w-full flex items-center justify-between p-4 sm:p-5 text-left text-xs sm:text-sm font-semibold text-ink gap-3 select-none"
                   aria-expanded={isOpen}
+                  aria-controls={contentId}
                 >
                   <span className="leading-snug">{item.question}</span>
                   <div className="w-6 h-6 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0 text-gray-500">
@@ -46,11 +51,16 @@ export const FAQ: React.FC = () => {
                   </div>
                 </button>
 
-                {isOpen && (
-                  <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0 text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed border-t border-gray-100 dark:border-gray-800 animate-in fade-in duration-150">
-                    {item.answer}
-                  </div>
-                )}
+                <div
+                  id={contentId}
+                  role="region"
+                  aria-labelledby={headerId}
+                  className={`px-4 pb-4 sm:px-5 sm:pb-5 pt-0 text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed border-t border-gray-100 dark:border-gray-800 ${
+                    isOpen ? 'block animate-in fade-in duration-150' : 'hidden'
+                  }`}
+                >
+                  <p>{item.answer}</p>
+                </div>
               </div>
             );
           })}
@@ -59,3 +69,5 @@ export const FAQ: React.FC = () => {
     </section>
   );
 };
+
+export default FAQ;

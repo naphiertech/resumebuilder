@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useCallback } from 'react';
 import './landing.css';
 import { PageLoader } from './components/PageLoader';
 import { Navbar } from './components/Navbar';
@@ -31,10 +31,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
     setImportModalOpen(true);
   };
 
-  useEffect(() => {
-    // Update page title for marketing landing page
-    document.title = 'Resume Editor — Visual A4 Resume Builder with Live Preview';
-  }, []);
+
 
   return (
     <>

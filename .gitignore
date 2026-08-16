@@ -4,9 +4,10 @@ node_modules
 .pnp.js
 
 # Testing, verification scripts, test assets & test outputs
+scripts/
+/scripts/
 test_output/
 test-assets/
-scripts/
 test/
 tests/
 __tests__/

@@ -192,6 +192,16 @@ export const FAQ_DATA: FAQItem[] = [
       'Yes! You can download both a high-resolution vector PDF (generated with @react-pdf/renderer) and a native Microsoft Word .docx file with real tab stops, headings, and bullet levels.',
   },
   {
+    question: 'Can I import an existing PDF or Word resume?',
+    answer:
+      'Yes! The client-side Universal Resume Importer parses existing PDF and DOCX files directly in your browser. It automatically extracts your personal details, education, work experience, projects, skills, and custom sections so you never have to start from scratch.',
+  },
+  {
+    question: 'How does AI Job Match work and is my resume private?',
+    answer:
+      'Job Match evaluates your current resume against target job descriptions using Gemini AI. It calculates match scores, pinpoints demonstrated qualifications, flags missing requirements, and offers actionable suggestions. Your resume data is sanitized before analysis and never stored or used to train public AI models.',
+  },
+  {
     question: 'How does section drag-and-drop work?',
     answer:
       'Sections in the editor can be grabbed and dragged to any position. The live A4 preview, the exported PDF, and the exported Word document immediately update in that exact same order.',

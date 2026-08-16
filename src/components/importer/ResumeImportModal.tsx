@@ -2,13 +2,14 @@ import React, { useState, useEffect } from 'react';
 import { X, AlertCircle } from 'lucide-react';
 import { UploadStep } from './UploadStep';
 import { ParsingStep } from './ParsingStep';
+import { ValidationWarningStep } from './ValidationWarningStep';
 import { ReviewStep } from './ReviewStep';
 import { parseResumeDocument } from '../../features/importer/resumeImporter';
-import { ImportParseResult } from '../../features/importer/types';
+import { ImportParseResult, ImportProgressState } from '../../features/importer/types';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { ResumeData } from '../../features/resume/types/resume';
 
-type ImportStep = 'upload' | 'parsing' | 'review' | 'error';
+type ImportStep = 'upload' | 'parsing' | 'warning' | 'review' | 'error';
 
 interface ResumeImportModalProps {
   isOpen: boolean;
@@ -24,6 +25,7 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
   const [step, setStep] = useState<ImportStep>('upload');
   const [selectedFileName, setSelectedFileName] = useState('');
   const [parseResult, setParseResult] = useState<ImportParseResult | null>(null);
+  const [progressState, setProgressState] = useState<ImportProgressState | undefined>(undefined);
   const [errorMessage, setErrorMessage] = useState('');
 
   const importResume = useResumeStore((state) => state.importResume);
@@ -32,6 +34,7 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
     if (isOpen) {
       setStep('upload');
       setParseResult(null);
+      setProgressState(undefined);
       setErrorMessage('');
       setSelectedFileName('');
     }
@@ -54,16 +57,24 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
     setSelectedFileName(file.name);
     setStep('parsing');
     setErrorMessage('');
+    setProgressState(undefined);
 
     try {
-      // Add slight micro-delay for smooth animation transition
-      const [result] = await Promise.all([
-        parseResumeDocument(file),
-        new Promise((resolve) => setTimeout(resolve, 850)),
-      ]);
+      const result = await parseResumeDocument(file, (progress) => {
+        setProgressState(progress);
+      });
 
       setParseResult(result);
-      setStep('review');
+
+      // Check document validation tier
+      if (
+        result.documentValidation &&
+        (result.documentValidation.tier === 'uncertain' || result.documentValidation.tier === 'low')
+      ) {
+        setStep('warning');
+      } else {
+        setStep('review');
+      }
     } catch (err: any) {
       console.error('Import error:', err);
       setErrorMessage(
@@ -85,6 +96,7 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
   const handleBackToUpload = () => {
     setStep('upload');
     setParseResult(null);
+    setProgressState(undefined);
     setErrorMessage('');
   };
 
@@ -108,13 +120,27 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        {/* Modal Step Content (scrollable if needed) */}
+        {/* Modal Step Content */}
         <div className="flex-1 overflow-y-auto pr-0.5">
           {step === 'upload' && (
             <UploadStep onFileSelected={handleFileSelected} onCancel={onClose} />
           )}
 
-          {step === 'parsing' && <ParsingStep fileName={selectedFileName} />}
+          {step === 'parsing' && (
+            <ParsingStep
+              fileName={selectedFileName}
+              progressState={progressState}
+            />
+          )}
+
+          {step === 'warning' && parseResult?.documentValidation && (
+            <ValidationWarningStep
+              validation={parseResult.documentValidation}
+              fileName={selectedFileName}
+              onProceed={() => setStep('review')}
+              onBack={handleBackToUpload}
+            />
+          )}
 
           {step === 'review' && parseResult && (
             <ReviewStep
