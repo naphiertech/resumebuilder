@@ -13,7 +13,7 @@ export const Footer: React.FC = () => {
                 <FileText className="w-3.5 h-3.5" />
               </div>
               <span className="font-mono text-xs uppercase font-bold tracking-wider text-ink">
-                Resume Editor
+                Naphix Resume
               </span>
             </div>
             <p className="text-xs text-gray-500 leading-relaxed max-w-xs">
@@ -131,7 +131,7 @@ export const Footer: React.FC = () => {
 
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-gray-400">
-          <p>© 2026 Resume Editor. All rights reserved.</p>
+          <p>© 2026 Naphix Resume. All rights reserved.</p>
           <div className="flex items-center gap-3">
             <span>100% Client-Side Storage</span>
             <span>•</span>

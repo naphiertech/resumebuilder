@@ -77,7 +77,7 @@ export function usePageSeo(view: PageViewType) {
     setMetaTag('twitter:image:alt', SITE_CONFIG.ogImageAlt);
 
     // 7. Inject / Update Schema.org JSON-LD Structured Data for Landing Page
-    const JSON_LD_ID = 'craftcv-structured-data';
+    const JSON_LD_ID = 'naphix-structured-data';
     let scriptTag = document.getElementById(JSON_LD_ID) as HTMLScriptElement | null;
 
     if (view === 'landing') {

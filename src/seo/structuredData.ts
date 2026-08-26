@@ -8,7 +8,7 @@ export function getWebApplicationStructuredData() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
-    name: 'CraftCV Resume Builder',
+    name: 'Naphix Resume Builder',
     url: SITE_CONFIG.siteUrl,
     description: SITE_CONFIG.description,
     applicationCategory: 'BusinessApplication',

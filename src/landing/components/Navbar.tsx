@@ -21,7 +21,7 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenEditor, onImportResume }) 
             <FileText className="w-4 h-4" />
           </div>
           <span className="font-mono text-xs uppercase font-bold tracking-wider text-ink">
-            Resume Editor
+            Naphix Resume
           </span>
         </div>
 
