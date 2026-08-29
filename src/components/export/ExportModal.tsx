@@ -1,17 +1,24 @@
 import React, { useState } from 'react';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
-import { FileText, FileCode, Download, Loader2, Check } from 'lucide-react';
+import { FileText, FileCode, Download, Loader2, Check, ShieldCheck } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { getTemplate } from '../../templates/registry';
+import {
+  createResumeSnapshot,
+  embedResumeSnapshotInPdf,
+  embedResumeSnapshotInDocx,
+  exportNativeProjectFile,
+} from '../../features/portability';
 
 export const ExportModal: React.FC = () => {
-  const { resumeData, exportModalOpen, setExportModalOpen } = useResumeStore();
+  const { resumeData, theme, exportModalOpen, setExportModalOpen } = useResumeStore();
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingDocx, setIsExportingDocx] = useState(false);
-  const [lastExported, setLastExported] = useState<'pdf' | 'docx' | null>(null);
+  const [isExportingNative, setIsExportingNative] = useState(false);
+  const [lastExported, setLastExported] = useState<'pdf' | 'docx' | 'nresume' | null>(null);
 
   const template = getTemplate('developer');
 
@@ -24,8 +31,16 @@ export const ExportModal: React.FC = () => {
       setIsExportingPdf(true);
       setLastExported(null);
       const pdfDoc = template.generatePdfDocument(resumeData);
-      const blob = await pdf(pdfDoc).toBlob();
-      saveAs(blob, `${baseFilename}.pdf`);
+      const rawBlob = await pdf(pdfDoc).toBlob();
+
+      // Create and embed canonical ResumeSnapshot
+      const snapshot = await createResumeSnapshot(resumeData, {
+        templateId: 'developer',
+        theme,
+      });
+      const finalPdfBlob = await embedResumeSnapshotInPdf(rawBlob, snapshot);
+
+      saveAs(finalPdfBlob, `${baseFilename}.pdf`);
       setLastExported('pdf');
     } catch (err) {
       console.error('Failed to export PDF:', err);
@@ -39,14 +54,40 @@ export const ExportModal: React.FC = () => {
     try {
       setIsExportingDocx(true);
       setLastExported(null);
-      const blob = await template.generateDocxDocument(resumeData);
-      saveAs(blob, `${baseFilename}.docx`);
+      const rawBlob = await template.generateDocxDocument(resumeData);
+
+      // Create and embed canonical ResumeSnapshot
+      const snapshot = await createResumeSnapshot(resumeData, {
+        templateId: 'developer',
+        theme,
+      });
+      const finalDocxBlob = await embedResumeSnapshotInDocx(rawBlob, snapshot);
+
+      saveAs(finalDocxBlob, `${baseFilename}.docx`);
       setLastExported('docx');
     } catch (err) {
       console.error('Failed to export DOCX:', err);
       alert('An error occurred while generating the Word document.');
     } finally {
       setIsExportingDocx(false);
+    }
+  };
+
+  const handleExportNative = async () => {
+    try {
+      setIsExportingNative(true);
+      setLastExported(null);
+      const blob = await exportNativeProjectFile(resumeData, {
+        templateId: 'developer',
+        theme,
+      });
+      saveAs(blob, `${baseFilename}.nresume`);
+      setLastExported('nresume');
+    } catch (err) {
+      console.error('Failed to export .nresume:', err);
+      alert('An error occurred while generating the project file.');
+    } finally {
+      setIsExportingNative(false);
     }
   };
 
@@ -122,9 +163,45 @@ export const ExportModal: React.FC = () => {
             )}
           </div>
         </div>
+
+        {/* Native .nresume Backup Option Card */}
+        <div
+          onClick={!isExportingPdf && !isExportingDocx && !isExportingNative ? handleExportNative : undefined}
+          className="group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer transition-all duration-150 active:scale-[0.99]"
+        >
+          <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 flex items-center justify-center shrink-0 border border-orange-200/60 dark:border-orange-900/40">
+            <ShieldCheck className="w-5 h-5" />
+          </div>
+
+          <div className="flex-1 min-w-0">
+            <div className="flex items-center justify-between">
+              <h4 className="text-sm font-semibold text-ink">Native Project Backup</h4>
+              <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-orange-200/70 text-orange-800 font-bold">
+                .nresume
+              </span>
+            </div>
+            <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
+              100% lossless project file preserving all custom sections, dates, and settings.
+            </p>
+          </div>
+
+          <div className="shrink-0 self-center">
+            {isExportingNative ? (
+              <Loader2 className="w-4 h-4 text-gray-500 animate-spin" />
+            ) : lastExported === 'nresume' ? (
+              <Check className="w-4 h-4 text-green-600" />
+            ) : (
+              <Download className="w-4 h-4 text-gray-400 group-hover:text-ink transition-colors" />
+            )}
+          </div>
+        </div>
       </div>
 
-      <div className="pt-3 border-t border-gray-200 flex justify-end">
+      <div className="pt-3 border-t border-gray-200 flex items-center justify-between">
+        <div className="flex items-center gap-1.5 text-[11px] text-gray-500">
+          <ShieldCheck className="w-3.5 h-3.5 text-green-600 shrink-0" />
+          <span>Includes embedded lossless recovery data</span>
+        </div>
         <Button variant="ghost" size="sm" onClick={() => setExportModalOpen(false)}>
           Close
         </Button>

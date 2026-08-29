@@ -74,7 +74,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ onFileSelected, onCancel
           Import your existing resume
         </h3>
         <p className="text-xs sm:text-sm text-gray-500 max-w-md mx-auto">
-          Upload a PDF or DOCX and we'll automatically turn it into an editable resume.
+          Upload a PDF, DOCX, or .nresume file and we'll automatically turn it into an editable resume.
         </p>
       </div>
 
@@ -95,7 +95,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ onFileSelected, onCancel
         <input
           ref={fileInputRef}
           type="file"
-          accept=".pdf,.docx,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+          accept=".pdf,.docx,.nresume,.json,application/pdf,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/json"
           onChange={handleInputChange}
           className="hidden"
         />
@@ -110,7 +110,7 @@ export const UploadStep: React.FC<UploadStepProps> = ({ onFileSelected, onCancel
                 Upload your resume
               </p>
               <p className="text-xs text-gray-400 mt-0.5">
-                PDF or DOCX · Max 10 MB
+                PDF, DOCX, or .nresume · Max 10 MB
               </p>
             </div>
             <button

@@ -27,6 +27,8 @@ import {
   ProgressCallback,
 } from './types';
 
+import { inspectDocumentProvenance, migrateResumeSnapshot, restoreResumeSnapshot } from '../portability';
+
 const MAX_FILE_SIZE_BYTES = 10 * 1024 * 1024; // 10 MB
 
 /**
@@ -44,10 +46,14 @@ export function validateResumeFile(file: File): FileValidationResult {
     fileType = 'pdf';
   } else if (name.endsWith('.docx')) {
     fileType = 'docx';
+  } else if (name.endsWith('.nresume')) {
+    fileType = 'nresume';
+  } else if (name.endsWith('.json')) {
+    fileType = 'json';
   } else {
     return {
       isValid: false,
-      error: 'Unsupported file type. Please upload a PDF or DOCX file.',
+      error: 'Unsupported file type. Please upload a PDF, DOCX, or .nresume file.',
     };
   }
 
@@ -168,12 +174,121 @@ export async function parseResumeDocument(
   }
 
   updateStage('uploading', 'completed', `${validation.fileType.toUpperCase()} · ${validation.fileSizeFormatted}`);
-  emit('reading', 12, 'Reading document content and typography...');
+  emit('reading', 12, 'Checking document provenance & embedded data...');
   await yieldFrame(60);
 
   // ----------------------------------------------------
-  // Stage 2: Raw Document Reading & Token Extraction
+  // Provenance Fast-Path: Inspect for embedded ResumeSnapshot
   // ----------------------------------------------------
+  const provenance = await inspectDocumentProvenance(file);
+
+  if (provenance.isApplicationExport && provenance.snapshot) {
+    updateStage('reading', 'completed', 'Naphix Resume Document Detected');
+    emit('validation', 45, '✓ Naphix Resume document detected. Verifying data integrity...', {
+      stages: [...stages],
+    });
+    await yieldFrame(80);
+
+    const snapshot = migrateResumeSnapshot(provenance.snapshot);
+    const restored = restoreResumeSnapshot(snapshot);
+
+    updateStage('layout', 'skipped', 'Bypassed (Lossless Structured Data)');
+    updateStage('reading-order', 'skipped', 'Bypassed (Exact Section Order)');
+
+    const secCount = restored.resumeData.sectionOrder?.length || 6;
+    updateStage('sections', 'completed', `${secCount} exact sections`);
+    updateStage('personal', 'completed', restored.resumeData.personalInfo.fullName || 'Complete');
+    updateStage('education', 'completed', `${restored.resumeData.education.length} entries`);
+    updateStage('experience', 'completed', `${restored.resumeData.workExperience.length} entries`);
+    updateStage('projects', 'completed', `${restored.resumeData.projects.length} entries`);
+    updateStage('skills', 'completed', 'Complete');
+    updateStage(
+      'custom',
+      'completed',
+      `${Object.keys(restored.resumeData.customSections || {}).length} custom sections`
+    );
+    updateStage('validation', 'completed', '100% Integrity Verified (SHA-256)');
+    updateStage('preparing', 'completed', 'Ready');
+
+    emit('complete', 100, '✓ Original structured resume data recovered', {
+      stages: [...stages],
+      detectedSections: restored.resumeData.sectionOrder.map((secId) => {
+        if (secId.startsWith('custom:')) {
+          const custom = restored.resumeData.customSections[secId];
+          return {
+            id: secId,
+            title: custom?.title || 'Custom Section',
+            type: 'custom',
+            isCustom: true,
+            itemCount: custom?.entries?.length || 0,
+          };
+        }
+        return {
+          id: secId,
+          title: secId.toUpperCase(),
+          type: secId as any,
+          itemCount: 1,
+        };
+      }),
+      totalItemsDetected:
+        restored.resumeData.education.length +
+        restored.resumeData.workExperience.length +
+        restored.resumeData.projects.length +
+        restored.resumeData.activities.length +
+        Object.keys(restored.resumeData.customSections || {}).length,
+    });
+    await yieldFrame(100);
+
+    return {
+      resumeData: restored.resumeData,
+      rawText: '',
+      blocks: [],
+      classifiedItems: [],
+      needsReviewItems: [],
+      sectionConfidence: [],
+      warnings: [],
+      statistics: {
+        totalItems:
+          restored.resumeData.education.length +
+          restored.resumeData.workExperience.length +
+          restored.resumeData.projects.length +
+          restored.resumeData.activities.length +
+          Object.keys(restored.resumeData.customSections || {}).length,
+        sectionsDetected: restored.resumeData.sectionOrder.length,
+        customSectionsCount: Object.keys(restored.resumeData.customSections || {}).length,
+        confidenceScore: 100,
+        fourFactorConfidence: {
+          resumeDetection: 100,
+          layoutUnderstanding: 100,
+          fieldExtraction: 100,
+          contentPreservation: 100,
+        },
+        warningsCount: 0,
+        sourceFormat: validation.fileType,
+        fileName: file.name,
+        fileSizeFormatted: validation.fileSizeFormatted || '',
+        coverageRatio: 1.0,
+      },
+      isApplicationRestore: true,
+      snapshotMetadata: {
+        templateName: restored.templateId,
+        exportedAt: snapshot.exportedAt,
+        sectionCount: restored.resumeData.sectionOrder.length,
+        hasIntegrityVerified: true,
+      },
+    };
+  }
+
+  if (provenance.isApplicationExport && !provenance.snapshot && provenance.error) {
+    console.warn('Application snapshot failed verification:', provenance.error);
+    emit('reading', 15, 'Embedded resume data could not be verified. Analyzing document layout instead...');
+    await yieldFrame(60);
+  }
+
+  // ----------------------------------------------------
+  // Stage 2: Raw Document Reading & Token Extraction (Universal Resume Importer)
+  // ----------------------------------------------------
+  emit('reading', 15, 'Reading document content and typography...');
   updateStage('reading', 'in-progress', 'Extracting text and spatial coordinates...');
   emit('reading', 18, 'Extracting text tokens and font styling...');
 
@@ -516,7 +631,7 @@ export async function parseResumeDocument(
     extractionResult.rawText,
     file.name,
     file.size,
-    validation.fileType,
+    (validation.fileType === 'docx' ? 'docx' : 'pdf'),
     extractionResult.isScannedOrImageOnly,
     layoutResult.layoutType,
     documentValidation

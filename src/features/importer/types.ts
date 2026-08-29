@@ -1,6 +1,6 @@
 import { ResumeData } from '../resume/types/resume';
 
-export type SupportedFileType = 'pdf' | 'docx';
+export type SupportedFileType = 'pdf' | 'docx' | 'nresume' | 'json';
 
 export interface FileValidationResult {
   isValid: boolean;
@@ -243,6 +243,13 @@ export interface ResumeDocumentValidationResult {
   recommendation: 'proceed' | 'warn' | 'prompt_anyway';
 }
 
+export interface SnapshotImportMetadata {
+  templateName: string;
+  exportedAt: string;
+  sectionCount: number;
+  hasIntegrityVerified: boolean;
+}
+
 export interface ImportParseResult {
   resumeData: ResumeData;
   rawText: string;
@@ -256,6 +263,8 @@ export interface ImportParseResult {
   coverageAudit?: CoverageAuditResult;
   documentValidation?: ResumeDocumentValidationResult;
   isScannedPdf?: boolean;
+  isApplicationRestore?: boolean;
+  snapshotMetadata?: SnapshotImportMetadata;
 }
 
 // ----------------------------------------------------
