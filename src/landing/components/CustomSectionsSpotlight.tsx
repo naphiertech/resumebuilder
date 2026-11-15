@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Plus, GripVertical, Sparkles, Check, ArrowRight } from 'lucide-react';
+import { Plus, GripVertical, Sparkles, Check } from 'lucide-react';
+import { LearnMoreChevron } from '../../components/ui/MotionPrimitives';
 
 export const CustomSectionsSpotlight: React.FC<{ onOpenEditor: () => void }> = ({ onOpenEditor }) => {
   const [activePreset, setActivePreset] = useState<'awards' | 'certifications' | 'volunteer' | 'publications'>('awards');
@@ -60,7 +61,7 @@ export const CustomSectionsSpotlight: React.FC<{ onOpenEditor: () => void }> = (
                     key={p.id}
                     type="button"
                     onClick={() => setActivePreset(p.id as any)}
-                    className={`flex items-center justify-between p-3 rounded-xl border text-xs font-medium transition-all ${
+                    className={`flex items-center justify-between p-3 rounded-xl border text-xs font-medium transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] ${
                       activePreset === p.id
                         ? 'border-orange-500 bg-orange-50/80 dark:bg-orange-950/40 text-orange-900 dark:text-orange-200 shadow-xs'
                         : 'border-gray-200 hover:border-gray-300 bg-background text-gray-700 dark:text-gray-300'
@@ -80,10 +81,10 @@ export const CustomSectionsSpotlight: React.FC<{ onOpenEditor: () => void }> = (
             <button
               type="button"
               onClick={onOpenEditor}
-              className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-ink text-background text-xs font-semibold hover:opacity-90 transition-all shadow-sm active:scale-95"
+              className="t-learn inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-ink text-background text-xs font-semibold hover:opacity-90 transition-[opacity,transform] duration-150 shadow-sm active:scale-[0.97]"
             >
               <span>Build Custom Sections in Editor</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <LearnMoreChevron />
             </button>
           </div>
 
@@ -126,7 +127,10 @@ export const CustomSectionsSpotlight: React.FC<{ onOpenEditor: () => void }> = (
               </div>
 
               {/* Highlighted Custom Section */}
-              <div className="p-3 bg-orange-50/90 dark:bg-orange-950/50 rounded-lg border-2 border-orange-500/80 text-orange-950 dark:text-orange-100 shadow-md animate-in fade-in duration-200">
+              <div
+                key={activePreset}
+                className="t-step-panel p-3 bg-orange-50/90 dark:bg-orange-950/50 rounded-lg border-2 border-orange-500/80 text-orange-950 dark:text-orange-100 shadow-md"
+              >
                 <div className="flex items-center justify-between mb-1">
                   <div className="flex items-center gap-2">
                     <Sparkles className="w-3.5 h-3.5 text-orange-600 animate-spin" style={{ animationDuration: '6s' }} />

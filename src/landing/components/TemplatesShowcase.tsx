@@ -1,6 +1,6 @@
 import React from 'react';
 import { TEMPLATES_DATA } from '../data/landingContent';
-import { ArrowRight } from 'lucide-react';
+import { LearnMoreChevron } from '../../components/ui/MotionPrimitives';
 
 interface TemplatesShowcaseProps {
   onOpenEditor: () => void;
@@ -28,9 +28,9 @@ export const TemplatesShowcase: React.FC<TemplatesShowcaseProps> = ({ onOpenEdit
           {TEMPLATES_DATA.map((tmpl) => (
             <div
               key={tmpl.id}
-              className={`flex flex-col justify-between p-5 sm:p-6 rounded-2xl border transition-all duration-200 ${
+              className={`flex flex-col justify-between p-5 sm:p-6 rounded-2xl border ${
                 tmpl.active
-                  ? 'border-orange-500/80 bg-orange-50/20 dark:bg-orange-950/20 shadow-md ring-1 ring-orange-500/20'
+                  ? 't-card-hover border-orange-500/80 bg-orange-50/20 dark:bg-orange-950/20 shadow-md ring-1 ring-orange-500/20'
                   : 'border-gray-200 bg-background opacity-80'
               }`}
             >
@@ -70,10 +70,10 @@ export const TemplatesShowcase: React.FC<TemplatesShowcaseProps> = ({ onOpenEdit
                   <button
                     type="button"
                     onClick={onOpenEditor}
-                    className="w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold shadow-sm transition-all"
+                    className="t-learn w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold shadow-sm transition-[background-color,transform] duration-150 active:scale-[0.98]"
                   >
                     <span>Use Developer Template</span>
-                    <ArrowRight className="w-3.5 h-3.5" />
+                    <LearnMoreChevron />
                   </button>
                 ) : (
                   <button

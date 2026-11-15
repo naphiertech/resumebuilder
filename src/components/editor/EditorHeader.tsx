@@ -18,6 +18,8 @@ import {
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { useJobMatchStore } from '../../features/jobMatch/store/jobMatchStore';
 import { Button } from '../ui/Button';
+import { usePresence } from '../ui/usePresence';
+import { TextStateSwap } from '../ui/MotionPrimitives';
 
 interface EditorHeaderProps {
   onNavigateHome?: () => void;
@@ -41,6 +43,10 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
   } = useResumeStore();
 
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
+  const { isMounted: isMoreMenuMounted, stateClassName: moreMenuStateClass } = usePresence(
+    isMoreMenuOpen,
+    150
+  );
   const moreMenuRef = useRef<HTMLDivElement>(null);
 
   // Close more menu on click outside
@@ -113,10 +119,13 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
         {/* Separator */}
         <div className="h-4 w-[1px] bg-gray-200 hidden sm:block" />
 
-        {/* Real-time Status Badge */}
+        {/* Real-time Status Badge with TextStateSwap */}
         <div className="flex items-center gap-1 text-[10px] sm:text-[11px] font-mono text-gray-500 min-w-0">
           <CheckCircle2 className="w-3 h-3 text-green-600 shrink-0" />
-          <span className="truncate hidden xs:inline">{isSaved ? 'Auto-Saved' : 'Saving...'}</span>
+          <TextStateSwap
+            text={isSaved ? 'Auto-Saved' : 'Saving...'}
+            className="truncate hidden xs:inline"
+          />
         </div>
       </div>
 
@@ -211,13 +220,17 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
             onClick={() => setIsMoreMenuOpen(!isMoreMenuOpen)}
             title="More actions"
             aria-label="More options"
+            aria-expanded={isMoreMenuOpen}
             className="h-8 w-8 p-0 text-gray-500 hover:text-ink"
           >
             <MoreVertical className="w-4 h-4" />
           </Button>
 
-          {isMoreMenuOpen && (
-            <div className="absolute right-0 top-full mt-1.5 w-48 bg-background border border-gray-200 rounded-xl shadow-bryl-card py-1 z-50 animate-in fade-in zoom-in-95 duration-100">
+          {isMoreMenuMounted && (
+            <div
+              data-origin="top-right"
+              className={`t-dropdown ${moreMenuStateClass} absolute right-0 top-full mt-1.5 w-48 bg-background border border-gray-200 rounded-xl shadow-bryl-card py-1 z-50`}
+            >
               <button
                 type="button"
                 onClick={() => {
@@ -287,7 +300,7 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
           )}
         </div>
 
-        {/* Theme toggle */}
+        {/* Theme toggle with Icon Swap */}
         <Button
           variant="ghost"
           size="xs"
@@ -295,7 +308,14 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
           title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} theme`}
           className="h-8 w-8 p-0 text-gray-500 hover:text-ink flex items-center justify-center shrink-0"
         >
-          {theme === 'light' ? <Moon className="w-3.5 h-3.5" /> : <Sun className="w-3.5 h-3.5" />}
+          <span className="t-icon-swap" data-state={theme === 'light' ? 'a' : 'b'}>
+            <span className="t-icon" data-icon="a">
+              <Moon className="w-3.5 h-3.5" />
+            </span>
+            <span className="t-icon" data-icon="b">
+              <Sun className="w-3.5 h-3.5" />
+            </span>
+          </span>
         </Button>
 
         {/* Focus Mode toggle (Desktop) */}

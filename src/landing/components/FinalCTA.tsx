@@ -1,5 +1,6 @@
 import React from 'react';
 import { Sparkles, Check } from 'lucide-react';
+import { LearnMoreChevron } from '../../components/ui/MotionPrimitives';
 
 interface FinalCTAProps {
   onOpenEditor: () => void;
@@ -28,9 +29,10 @@ export const FinalCTA: React.FC<FinalCTAProps> = ({ onOpenEditor }) => {
           <button
             type="button"
             onClick={onOpenEditor}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-semibold shadow-lg hover:shadow-xl transition-all active:scale-[0.98]"
+            className="t-learn w-full sm:w-auto inline-flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-semibold shadow-lg hover:shadow-xl transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98]"
           >
-            <span>Create Your Resume →</span>
+            <span>Create Your Resume</span>
+            <LearnMoreChevron />
           </button>
         </div>
 

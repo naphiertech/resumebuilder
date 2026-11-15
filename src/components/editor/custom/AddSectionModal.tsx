@@ -108,7 +108,7 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
                   key={preset.id}
                   type="button"
                   onClick={() => handleSelectPreset(preset)}
-                  className={`flex flex-col text-left p-2 sm:p-2.5 rounded-lg border text-xs transition-all duration-150 relative ${
+                  className={`flex flex-col text-left p-2 sm:p-2.5 rounded-lg border text-xs transition-[background-color,border-color,color,transform] duration-150 active:scale-[0.98] relative ${
                     isSelected
                       ? 'border-ink bg-gray-50 dark:bg-gray-800 text-ink shadow-sm'
                       : 'border-gray-200 hover:border-gray-300 dark:hover:border-gray-700 bg-background text-gray-700 dark:text-gray-300'
@@ -157,7 +157,7 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
 
           {isCustomizing ? (
             /* Customizing Fields list */
-            <div className="space-y-2 max-h-48 overflow-y-auto pr-1">
+            <div key="custom" className="t-step-panel space-y-2 max-h-48 overflow-y-auto pr-1">
               {fields.map((field) => (
                 <div
                   key={field.id}
@@ -209,7 +209,7 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
             </div>
           ) : (
             /* Field tags summary */
-            <div className="flex flex-wrap gap-1.5 p-2 sm:p-2.5 bg-gray-50/60 dark:bg-gray-900/40 rounded-lg border border-gray-200/60">
+            <div key="summary" className="t-step-panel flex flex-wrap gap-1.5 p-2 sm:p-2.5 bg-gray-50/60 dark:bg-gray-900/40 rounded-lg border border-gray-200/60">
               {fields.map((f) => (
                 <span
                   key={f.id}

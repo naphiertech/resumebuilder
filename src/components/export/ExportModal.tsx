@@ -1,9 +1,10 @@
 import React, { useState } from 'react';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
-import { FileText, FileCode, Download, Loader2, Check, ShieldCheck } from 'lucide-react';
+import { FileText, FileCode, Download, Loader2, ShieldCheck } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
+import { SuccessCheckIcon } from '../ui/MotionPrimitives';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { getTemplate } from '../../templates/registry';
 import {
@@ -103,7 +104,7 @@ export const ExportModal: React.FC = () => {
         {/* PDF Option Card */}
         <div
           onClick={!isExportingPdf && !isExportingDocx ? handleExportPdf : undefined}
-          className="group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer transition-all duration-150 active:scale-[0.99]"
+          className="t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer active:scale-[0.99]"
         >
           <div className="w-10 h-10 rounded-lg bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 flex items-center justify-center shrink-0 border border-red-200/60 dark:border-red-900/40">
             <FileText className="w-5 h-5" />
@@ -121,11 +122,11 @@ export const ExportModal: React.FC = () => {
             </p>
           </div>
 
-          <div className="shrink-0 self-center">
+          <div className="shrink-0 self-center w-5 h-5 flex items-center justify-center">
             {isExportingPdf ? (
               <Loader2 className="w-4 h-4 text-gray-500 animate-spin" />
             ) : lastExported === 'pdf' ? (
-              <Check className="w-4 h-4 text-green-600" />
+              <SuccessCheckIcon active={true} className="w-4 h-4 text-green-600" />
             ) : (
               <Download className="w-4 h-4 text-gray-400 group-hover:text-ink transition-colors" />
             )}
@@ -135,7 +136,7 @@ export const ExportModal: React.FC = () => {
         {/* DOCX Option Card */}
         <div
           onClick={!isExportingPdf && !isExportingDocx ? handleExportDocx : undefined}
-          className="group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer transition-all duration-150 active:scale-[0.99]"
+          className="t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer active:scale-[0.99]"
         >
           <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200/60 dark:border-blue-900/40">
             <FileCode className="w-5 h-5" />
@@ -153,11 +154,11 @@ export const ExportModal: React.FC = () => {
             </p>
           </div>
 
-          <div className="shrink-0 self-center">
+          <div className="shrink-0 self-center w-5 h-5 flex items-center justify-center">
             {isExportingDocx ? (
               <Loader2 className="w-4 h-4 text-gray-500 animate-spin" />
             ) : lastExported === 'docx' ? (
-              <Check className="w-4 h-4 text-green-600" />
+              <SuccessCheckIcon active={true} className="w-4 h-4 text-green-600" />
             ) : (
               <Download className="w-4 h-4 text-gray-400 group-hover:text-ink transition-colors" />
             )}
@@ -167,7 +168,7 @@ export const ExportModal: React.FC = () => {
         {/* Native .nresume Backup Option Card */}
         <div
           onClick={!isExportingPdf && !isExportingDocx && !isExportingNative ? handleExportNative : undefined}
-          className="group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer transition-all duration-150 active:scale-[0.99]"
+          className="t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer active:scale-[0.99]"
         >
           <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 flex items-center justify-center shrink-0 border border-orange-200/60 dark:border-orange-900/40">
             <ShieldCheck className="w-5 h-5" />
@@ -185,11 +186,11 @@ export const ExportModal: React.FC = () => {
             </p>
           </div>
 
-          <div className="shrink-0 self-center">
+          <div className="shrink-0 self-center w-5 h-5 flex items-center justify-center">
             {isExportingNative ? (
               <Loader2 className="w-4 h-4 text-gray-500 animate-spin" />
             ) : lastExported === 'nresume' ? (
-              <Check className="w-4 h-4 text-green-600" />
+              <SuccessCheckIcon active={true} className="w-4 h-4 text-green-600" />
             ) : (
               <Download className="w-4 h-4 text-gray-400 group-hover:text-ink transition-colors" />
             )}

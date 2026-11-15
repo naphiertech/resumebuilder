@@ -1,5 +1,6 @@
 import React from 'react';
-import { Check, ArrowRight, ShieldCheck } from 'lucide-react';
+import { Check, ShieldCheck } from 'lucide-react';
+import { LearnMoreChevron } from '../../components/ui/MotionPrimitives';
 
 interface PricingProps {
   onOpenEditor: () => void;
@@ -86,10 +87,10 @@ export const Pricing: React.FC<PricingProps> = ({ onOpenEditor }) => {
             <button
               type="button"
               onClick={onOpenEditor}
-              className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold shadow-md active:scale-95 transition-all"
+              className="t-learn w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold shadow-md active:scale-[0.98] transition-[background-color,transform] duration-150"
             >
               <span>Start Building Your Resume</span>
-              <ArrowRight className="w-3.5 h-3.5" />
+              <LearnMoreChevron />
             </button>
           </div>
         </div>

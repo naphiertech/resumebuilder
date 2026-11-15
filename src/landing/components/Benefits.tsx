@@ -37,7 +37,7 @@ export const Benefits: React.FC = () => {
           {USE_CASES_DATA.map((item) => (
             <div
               key={item.id}
-              className="p-6 rounded-2xl border border-gray-200 bg-background hover:border-gray-300 dark:hover:border-gray-700 shadow-xs hover:shadow-md transition-all duration-200"
+              className="t-card-hover p-6 rounded-2xl border border-gray-200 bg-background hover:border-gray-300 dark:hover:border-gray-700 shadow-xs hover:shadow-md"
             >
               <div className="w-10 h-10 rounded-xl bg-orange-50 dark:bg-orange-950/40 border border-orange-200/60 flex items-center justify-center mb-4">
                 {getIcon(item.iconName)}

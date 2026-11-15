@@ -276,7 +276,7 @@ export const EditorWorkspace: React.FC = () => {
         <button
           type="button"
           onClick={() => setIsAddSectionOpen(true)}
-          className="w-full flex items-center justify-center gap-2 py-3 px-3 sm:px-4 border border-dashed border-gray-300 dark:border-gray-700 hover:border-ink dark:hover:border-gray-400 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 hover:bg-gray-100/60 dark:hover:bg-gray-800/60 text-gray-600 dark:text-gray-300 hover:text-ink transition-all text-xs font-medium group"
+          className="t-card-hover w-full flex items-center justify-center gap-2 py-3 px-3 sm:px-4 border border-dashed border-gray-300 dark:border-gray-700 hover:border-ink dark:hover:border-gray-400 rounded-xl bg-gray-50/50 dark:bg-gray-800/30 hover:bg-gray-100/60 dark:hover:bg-gray-800/60 text-gray-600 dark:text-gray-300 hover:text-ink text-xs font-medium group"
         >
           <div className="p-1 rounded-md bg-background border border-gray-200 group-hover:border-ink transition-colors">
             <Plus className="w-3.5 h-3.5 text-gray-500 group-hover:text-ink" />
@@ -285,14 +285,12 @@ export const EditorWorkspace: React.FC = () => {
         </button>
       </div>
 
-      {/* Add Section Modal */}
-      {isAddSectionOpen && (
-        <AddSectionModal
-          isOpen={isAddSectionOpen}
-          onClose={() => setIsAddSectionOpen(false)}
-          onAddSection={(data) => addCustomSection(data)}
-        />
-      )}
+      {/* Add Section Modal (Modal handles presence exit animation) */}
+      <AddSectionModal
+        isOpen={isAddSectionOpen}
+        onClose={() => setIsAddSectionOpen(false)}
+        onAddSection={(data) => addCustomSection(data)}
+      />
     </div>
   );
 };

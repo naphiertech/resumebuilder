@@ -1,6 +1,7 @@
 import React, { useEffect } from 'react';
 import { X } from 'lucide-react';
 import { Button } from './Button';
+import { usePresence } from './usePresence';
 
 interface ModalProps {
   isOpen: boolean;
@@ -19,6 +20,8 @@ export const Modal: React.FC<ModalProps> = ({
   children,
   maxWidth = 'max-w-md',
 }) => {
+  const { isMounted, stateClassName } = usePresence(isOpen, 150);
+
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape' && isOpen) {
@@ -35,20 +38,20 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isMounted) return null;
 
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-y-auto">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-ink/30 dark:bg-black/60 backdrop-blur-sm transition-opacity"
+        className={`t-backdrop ${stateClassName} fixed inset-0 bg-ink/30 dark:bg-black/60 backdrop-blur-sm`}
         onClick={onClose}
         aria-hidden="true"
       />
 
       {/* Modal Card */}
       <div
-        className={`relative w-full ${maxWidth} max-h-[92dvh] flex flex-col bg-background border border-gray-200 rounded-2xl shadow-bryl-modal overflow-hidden p-4 sm:p-6 z-10 animate-in fade-in zoom-in-95 duration-150`}
+        className={`t-modal ${stateClassName} relative w-full ${maxWidth} max-h-[92dvh] flex flex-col bg-background border border-gray-200 rounded-2xl shadow-bryl-modal overflow-hidden p-4 sm:p-6 z-10`}
         role="dialog"
         aria-modal="true"
       >

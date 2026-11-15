@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useResumeStore } from './features/resume/store/resumeStore';
 import { EditorHeader } from './components/editor/EditorHeader';
 import { EditorWorkspace } from './components/editor/EditorWorkspace';
@@ -16,7 +16,6 @@ export type AppRoute = 'landing' | 'editor';
 export const App: React.FC = () => {
   const { 
     theme, 
-    focusMode, 
     activeMobileTab, 
     setActiveMobileTab,
     importModalOpen,
@@ -74,6 +73,47 @@ export const App: React.FC = () => {
     }
   }, [theme]);
 
+  // Sliding pill orchestration for Mobile & Tablet Tab Switcher (16-tabs-sliding)
+  const tabBarRef = useRef<HTMLDivElement>(null);
+  const pillRef = useRef<HTMLSpanElement>(null);
+  const editorTabRef = useRef<HTMLButtonElement>(null);
+  const previewTabRef = useRef<HTMLButtonElement>(null);
+  const hasMeasuredInitialTab = useRef(false);
+
+  const updateTabPill = useCallback((animate: boolean) => {
+    const pill = pillRef.current;
+    const targetTab = activeMobileTab === 'editor' ? editorTabRef.current : previewTabRef.current;
+    if (!pill || !targetTab) return;
+
+    if (!animate) {
+      const prev = pill.style.transition;
+      pill.style.transition = 'none';
+      pill.style.transform = `translateX(${targetTab.offsetLeft}px)`;
+      pill.style.width = `${targetTab.offsetWidth}px`;
+      void pill.offsetWidth;
+      pill.style.transition = prev;
+    } else {
+      pill.style.transform = `translateX(${targetTab.offsetLeft}px)`;
+      pill.style.width = `${targetTab.offsetWidth}px`;
+    }
+  }, [activeMobileTab]);
+
+  useEffect(() => {
+    if (route !== 'editor') {
+      hasMeasuredInitialTab.current = false;
+      return;
+    }
+    const animate = hasMeasuredInitialTab.current;
+    hasMeasuredInitialTab.current = true;
+    const raf = requestAnimationFrame(() => updateTabPill(animate));
+    const onResize = () => updateTabPill(false);
+    window.addEventListener('resize', onResize);
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+    };
+  }, [route, activeMobileTab, updateTabPill]);
+
   // Route 1: Public Marketing Landing Page
   if (route === 'landing') {
     return (
@@ -98,26 +138,37 @@ export const App: React.FC = () => {
       <main className="flex-1 flex flex-col lg:flex-row overflow-hidden relative min-h-0 w-full">
         {/* Mobile & Tablet Tab Switcher (< lg breakpoint / < 1024px) */}
         <div className="lg:hidden flex items-center justify-center border-b border-gray-200 bg-background/95 backdrop-blur px-3 py-2 gap-2 select-none shrink-0 z-20 w-full">
-          <div className="flex items-center w-full max-w-md bg-gray-100/80 dark:bg-gray-800/60 p-0.5 rounded-lg border border-gray-200/60">
+          <div
+            ref={tabBarRef}
+            role="tablist"
+            className="t-tabs flex items-center w-full max-w-md rounded-lg border border-gray-200/60"
+          >
+            <span
+              ref={pillRef}
+              aria-hidden="true"
+              className="t-tabs-pill rounded-md shadow-xs"
+            />
             <button
+              ref={editorTabRef}
               type="button"
+              role="tab"
+              aria-selected={activeMobileTab === 'editor' ? 'true' : 'false'}
               onClick={() => setActiveMobileTab('editor')}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-medium font-mono uppercase tracking-wider transition-all duration-150 ${
-                activeMobileTab === 'editor'
-                  ? 'bg-background text-ink shadow-sm font-semibold'
-                  : 'text-gray-500 hover:text-ink'
+              className={`t-tab flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-mono uppercase tracking-wider ${
+                activeMobileTab === 'editor' ? 'font-semibold' : 'font-medium'
               }`}
             >
               <Edit3 className="w-3.5 h-3.5" />
               Editor
             </button>
             <button
+              ref={previewTabRef}
               type="button"
+              role="tab"
+              aria-selected={activeMobileTab === 'preview' ? 'true' : 'false'}
               onClick={() => setActiveMobileTab('preview')}
-              className={`flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-medium font-mono uppercase tracking-wider transition-all duration-150 ${
-                activeMobileTab === 'preview'
-                  ? 'bg-background text-ink shadow-sm font-semibold'
-                  : 'text-gray-500 hover:text-ink'
+              className={`t-tab flex-1 flex items-center justify-center gap-1.5 py-1.5 px-3 rounded-md text-xs font-mono uppercase tracking-wider ${
+                activeMobileTab === 'preview' ? 'font-semibold' : 'font-medium'
               }`}
             >
               <Eye className="w-3.5 h-3.5" />
@@ -128,7 +179,7 @@ export const App: React.FC = () => {
 
         {/* Left Panel: Editor Workspace */}
         <div
-          className={`flex-1 lg:flex-none lg:w-[440px] xl:w-[500px] 2xl:w-[540px] lg:max-w-[45vw] h-full overflow-y-auto border-r border-gray-200 bg-background transition-all duration-150 ${
+          className={`flex-1 lg:flex-none lg:w-[440px] xl:w-[500px] 2xl:w-[540px] lg:max-w-[45vw] h-full overflow-y-auto border-r border-gray-200 bg-background ${
             activeMobileTab === 'editor' ? 'block' : 'hidden lg:block'
           }`}
         >
@@ -145,8 +196,8 @@ export const App: React.FC = () => {
         </div>
       </main>
 
-      {/* Focus Preview Overlay */}
-      {focusMode && <FocusPreview />}
+      {/* Focus Preview Overlay (FocusPreview handles its own usePresence exit) */}
+      <FocusPreview />
 
       {/* Export Modal Dialog */}
       <ExportModal />

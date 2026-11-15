@@ -8,6 +8,7 @@ import { parseResumeDocument } from '../../features/importer/resumeImporter';
 import { ImportParseResult, ImportProgressState } from '../../features/importer/types';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { ResumeData } from '../../features/resume/types/resume';
+import { usePresence } from '../ui/usePresence';
 
 type ImportStep = 'upload' | 'parsing' | 'warning' | 'review' | 'error';
 
@@ -22,6 +23,7 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
   onClose,
   onSuccess,
 }) => {
+  const { isMounted, stateClassName } = usePresence(isOpen, 150);
   const [step, setStep] = useState<ImportStep>('upload');
   const [selectedFileName, setSelectedFileName] = useState('');
   const [parseResult, setParseResult] = useState<ImportParseResult | null>(null);
@@ -51,7 +53,7 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  if (!isOpen) return null;
+  if (!isMounted) return null;
 
   const handleFileSelected = async (file: File) => {
     setSelectedFileName(file.name);
@@ -104,12 +106,16 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
     <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6 overflow-hidden">
       {/* Backdrop */}
       <div
-        className="fixed inset-0 bg-neutral-950/60 backdrop-blur-xs transition-opacity animate-in fade-in duration-200"
+        className={`t-backdrop ${stateClassName} fixed inset-0 bg-neutral-950/60 backdrop-blur-xs`}
         onClick={onClose}
       />
 
       {/* Modal Card */}
-      <div className="relative w-full max-w-xl max-h-[92vh] flex flex-col bg-background rounded-2xl border border-gray-200/90 dark:border-gray-700/80 shadow-2xl p-5 sm:p-7 z-10 animate-in zoom-in-95 duration-200 overflow-hidden">
+      <div
+        className={`t-modal ${stateClassName} relative w-full max-w-xl max-h-[92vh] flex flex-col bg-background rounded-2xl border border-gray-200/90 dark:border-gray-700/80 shadow-2xl p-5 sm:p-7 z-10 overflow-hidden`}
+        role="dialog"
+        aria-modal="true"
+      >
         {/* Close Button */}
         <button
           type="button"
@@ -120,8 +126,8 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
           <X className="w-5 h-5" />
         </button>
 
-        {/* Modal Step Content */}
-        <div className="flex-1 overflow-y-auto pr-0.5">
+        {/* Modal Step Content with cross-blur step transition */}
+        <div key={step} className="t-step-panel flex-1 overflow-y-auto pr-0.5">
           {step === 'upload' && (
             <UploadStep onFileSelected={handleFileSelected} onCancel={onClose} />
           )}

@@ -102,7 +102,7 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ onComplete }) => {
       aria-valuenow={progress}
       aria-valuemin={0}
       aria-valuemax={100}
-      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-background landing-dots select-none transition-all duration-400 ease-out ${
+      className={`fixed inset-0 z-50 flex flex-col items-center justify-center bg-background landing-dots select-none transition-[opacity,transform] duration-400 ease-[var(--ease-smooth-out)] ${
         stage === 'exiting' ? 'opacity-0 -translate-y-4 pointer-events-none' : 'opacity-100 translate-y-0'
       }`}
     >
@@ -110,7 +110,7 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ onComplete }) => {
       <div className="flex flex-col items-center max-w-xs w-full px-6">
         {/* Document Icon with subtle scale-in */}
         <div
-          className={`w-12 h-12 rounded-xl bg-orange-600 text-white flex items-center justify-center shadow-lg shadow-orange-600/15 border border-orange-500/20 mb-4 transition-all duration-500 ease-out ${
+          className={`w-12 h-12 rounded-xl bg-orange-600 text-white flex items-center justify-center shadow-lg shadow-orange-600/15 border border-orange-500/20 mb-4 transition-[opacity,transform] duration-500 ease-[var(--ease-smooth-out)] ${
             stage === 'entering' ? 'scale-75 opacity-0' : 'scale-100 opacity-100'
           }`}
         >
@@ -119,7 +119,7 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ onComplete }) => {
 
         {/* Wordmark with smooth fade & slide */}
         <div
-          className={`text-center space-y-1 transition-all duration-500 delay-100 ease-out ${
+          className={`text-center space-y-1 transition-[opacity,transform] duration-500 delay-100 ease-[var(--ease-smooth-out)] ${
             stage === 'entering' ? 'opacity-0 translate-y-2' : 'opacity-100 translate-y-0'
           }`}
         >
@@ -138,8 +138,8 @@ export const PageLoader: React.FC<PageLoaderProps> = ({ onComplete }) => {
           }`}
         >
           <div
-            className="h-full bg-orange-600 rounded-full transition-all duration-75 ease-out"
-            style={{ width: `${progress}%` }}
+            className="w-full h-full bg-orange-600 rounded-full origin-left transition-transform duration-75 ease-out will-change-transform"
+            style={{ transform: `scaleX(${progress / 100})` }}
           />
         </div>
 

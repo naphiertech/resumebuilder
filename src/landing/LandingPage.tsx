@@ -40,7 +40,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
 
       {/* Main Landing Page with smooth fade/slide entrance, completely hidden during initial load */}
       <div
-        className={`min-h-screen bg-background text-ink selection:bg-orange-500 selection:text-white flex flex-col transition-all duration-500 ease-out ${
+        className={`min-h-screen bg-background text-ink selection:bg-orange-500 selection:text-white flex flex-col transition-[opacity,transform] duration-500 ease-[var(--ease-smooth-out)] ${
           isLoaded ? 'opacity-100 translate-y-0' : 'opacity-0 translate-y-2 pointer-events-none'
         }`}
       >
@@ -50,7 +50,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
         {/* Main Content Sections */}
         <main className="flex-1">
           {/* 1. Hero Section with Real Browser Workspace Showcase */}
-          <Hero onOpenEditor={onOpenEditor} onImportResume={handleOpenImporter} />
+          <Hero isLoaded={isLoaded} onOpenEditor={onOpenEditor} onImportResume={handleOpenImporter} />
 
           {/* 2. Feature Grid with Interactive UI previews */}
           <FeatureGrid />

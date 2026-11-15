@@ -132,7 +132,7 @@ export const FeatureGrid: React.FC = () => {
           {FEATURES_DATA.map((feature) => (
             <div
               key={feature.id}
-              className="flex flex-col justify-between p-5 sm:p-6 rounded-2xl border border-gray-200 bg-background hover:border-gray-300 dark:hover:border-gray-700 shadow-xs hover:shadow-md transition-all duration-200 group"
+              className="t-card-hover flex flex-col justify-between p-5 sm:p-6 rounded-2xl border border-gray-200 bg-background hover:border-gray-300 dark:hover:border-gray-700 shadow-xs hover:shadow-md group"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">

@@ -23,7 +23,8 @@ import { CustomSectionEditor } from './CustomSectionEditor';
 import { EditSectionSchemaModal } from './EditSectionSchemaModal';
 import { Modal } from '../../ui/Modal';
 import { Button } from '../../ui/Button';
-import { GripVertical, Copy, Trash2, ChevronDown, ChevronUp, Settings } from 'lucide-react';
+import { AccordionChevron } from '../../ui/MotionPrimitives';
+import { GripVertical, Copy, Trash2, Settings } from 'lucide-react';
 
 interface CustomSectionAccordionProps {
   section: CustomSection;
@@ -82,7 +83,9 @@ const SortableCustomEntry: React.FC<SortableCustomEntryProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`border rounded-lg bg-background transition-all duration-150 ${
+      data-open={isOpen ? 'true' : 'false'}
+      data-dragging={isDragging ? 'true' : 'false'}
+      className={`t-acc border rounded-lg bg-background transition-[border-color,box-shadow,opacity] duration-150 ${
         isDragging
           ? 'border-ink shadow-md opacity-90'
           : 'border-gray-200 hover:border-gray-300 dark:hover:border-gray-700'
@@ -130,9 +133,10 @@ const SortableCustomEntry: React.FC<SortableCustomEntryProps> = ({
             size="xs"
             onClick={() => setIsOpen(!isOpen)}
             className="text-gray-500 hover:text-ink h-7 px-1.5"
+            aria-expanded={isOpen}
             aria-label={isOpen ? 'Collapse' : 'Expand'}
           >
-            {isOpen ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+            <AccordionChevron isOpen={isOpen} className="w-3 h-3" />
           </Button>
 
           <Button
@@ -157,18 +161,20 @@ const SortableCustomEntry: React.FC<SortableCustomEntryProps> = ({
         </div>
       </div>
 
-      {/* Expanded Edit Form */}
-      {isOpen && (
-        <div className="p-3 sm:p-4 border-t border-gray-200/60 bg-background rounded-b-lg">
-          <CustomSectionEditor
-            fields={section.fields}
-            values={entry.values}
-            onChange={(newValues) =>
-              updateCustomSectionEntry(section.id, entry.id, newValues)
-            }
-          />
+      {/* Expanded Edit Form (CSS Grid 0fr -> 1fr) */}
+      <div className="t-acc-panel" data-panel-open={isOpen ? 'true' : 'false'}>
+        <div className="t-acc-panel-inner">
+          <div className="p-3 sm:p-4 border-t border-gray-200/60 bg-background rounded-b-lg">
+            <CustomSectionEditor
+              fields={section.fields}
+              values={entry.values}
+              onChange={(newValues) =>
+                updateCustomSectionEntry(section.id, entry.id, newValues)
+              }
+            />
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };
@@ -297,51 +303,47 @@ export const CustomSectionAccordion: React.FC<CustomSectionAccordionProps> = ({
         </div>
       </SectionAccordion>
 
-      {/* Edit Schema Modal */}
-      {isEditSchemaOpen && (
-        <EditSectionSchemaModal
-          isOpen={isEditSchemaOpen}
-          onClose={() => setIsEditSchemaOpen(false)}
-          section={section}
-          onSave={(updates) => updateCustomSection(section.id, updates)}
-        />
-      )}
+      {/* Edit Schema Modal (Modal handles presence exit animation) */}
+      <EditSectionSchemaModal
+        isOpen={isEditSchemaOpen}
+        onClose={() => setIsEditSchemaOpen(false)}
+        section={section}
+        onSave={(updates) => updateCustomSection(section.id, updates)}
+      />
 
       {/* Delete Section Confirmation Modal */}
-      {isDeleteModalOpen && (
-        <Modal
-          isOpen={isDeleteModalOpen}
-          onClose={() => setIsDeleteModalOpen(false)}
-          title={`Delete "${section.title}"?`}
-          maxWidth="max-w-sm"
-        >
-          <div className="space-y-4">
-            <p className="text-xs text-gray-600 dark:text-gray-300">
-              This will remove the <strong>{section.title}</strong> section and all of its {section.entries.length} {section.entries.length === 1 ? 'entry' : 'entries'}. This action cannot be undone.
-            </p>
-            <div className="flex items-center justify-end gap-2 pt-2">
-              <Button
-                variant="ghost"
-                size="sm"
-                onClick={() => setIsDeleteModalOpen(false)}
-              >
-                Cancel
-              </Button>
-              <Button
-                variant="primary"
-                size="sm"
-                onClick={() => {
-                  deleteCustomSection(section.id);
-                  setIsDeleteModalOpen(false);
-                }}
-                className="bg-red-600 hover:bg-red-700 text-white"
-              >
-                Delete Section
-              </Button>
-            </div>
+      <Modal
+        isOpen={isDeleteModalOpen}
+        onClose={() => setIsDeleteModalOpen(false)}
+        title={`Delete "${section.title}"?`}
+        maxWidth="max-w-sm"
+      >
+        <div className="space-y-4">
+          <p className="text-xs text-gray-600 dark:text-gray-300">
+            This will remove the <strong>{section.title}</strong> section and all of its {section.entries.length} {section.entries.length === 1 ? 'entry' : 'entries'}. This action cannot be undone.
+          </p>
+          <div className="flex items-center justify-end gap-2 pt-2">
+            <Button
+              variant="ghost"
+              size="sm"
+              onClick={() => setIsDeleteModalOpen(false)}
+            >
+              Cancel
+            </Button>
+            <Button
+              variant="primary"
+              size="sm"
+              onClick={() => {
+                deleteCustomSection(section.id);
+                setIsDeleteModalOpen(false);
+              }}
+              className="bg-red-600 hover:bg-red-700 text-white"
+            >
+              Delete Section
+            </Button>
           </div>
-        </Modal>
-      )}
+        </div>
+      </Modal>
     </>
   );
 };

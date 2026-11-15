@@ -60,3 +60,9 @@ Thumbs.db
 .env
 .env.*
 !.env.example
+
+# Graphify AST, ICM Context, Docs & Plans
+graphify-out/
+.context/
+docs/
+plans/

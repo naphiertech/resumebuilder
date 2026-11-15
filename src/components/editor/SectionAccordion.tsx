@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ChevronDown, ChevronUp, Plus, Trash2, GripVertical } from 'lucide-react';
+import { Plus, Trash2, GripVertical } from 'lucide-react';
 import { Badge } from '../ui/Badge';
 import { Button } from '../ui/Button';
+import { AccordionChevron } from '../ui/MotionPrimitives';
 
 interface SectionAccordionProps {
   id: string;
@@ -34,14 +35,20 @@ export const SectionAccordion: React.FC<SectionAccordionProps> = ({
 
   return (
     <div
-      className={`border rounded-xl overflow-hidden transition-all duration-150 ${
+      data-open={isOpen ? 'true' : 'false'}
+      data-dragging={isDragging ? 'true' : 'false'}
+      className={`t-acc border rounded-xl overflow-hidden transition-[border-color,box-shadow,opacity] duration-150 ${
         isDragging
           ? 'border-ink/40 shadow-lg ring-1 ring-ink/20 opacity-95 bg-background z-20'
           : 'border-gray-200 bg-background hover:border-gray-300 dark:hover:border-gray-700'
       }`}
     >
       {/* Accordion Header */}
-      <div className="flex items-center justify-between px-3 py-2.5 bg-gray-50/70 dark:bg-gray-100/30 border-b border-gray-200/60 select-none">
+      <div
+        className={`flex items-center justify-between px-3 py-2.5 bg-gray-50/70 dark:bg-gray-100/30 select-none transition-colors duration-150 ${
+          isOpen ? 'border-b border-gray-200/60' : 'border-b border-transparent'
+        }`}
+      >
         <div className="flex items-center gap-2 flex-1 min-w-0">
           {/* Drag Handle */}
           {dragHandleProps && (
@@ -114,20 +121,23 @@ export const SectionAccordion: React.FC<SectionAccordionProps> = ({
           <button
             type="button"
             onClick={() => setIsOpen(!isOpen)}
-            className="text-gray-400 hover:text-ink p-1 transition-transform duration-150"
+            className="text-gray-400 hover:text-ink p-1 transition-colors duration-150"
+            aria-expanded={isOpen}
             aria-label={isOpen ? 'Collapse section' : 'Expand section'}
           >
-            {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+            <AccordionChevron isOpen={isOpen} className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      {/* Accordion Body */}
-      {isOpen && (
-        <div className="p-3.5 space-y-3.5">
-          {children}
+      {/* Accordion Body (CSS Grid 0fr -> 1fr) */}
+      <div className="t-acc-panel" data-panel-open={isOpen ? 'true' : 'false'}>
+        <div className="t-acc-panel-inner">
+          <div className="p-3.5 space-y-3.5">
+            {children}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };

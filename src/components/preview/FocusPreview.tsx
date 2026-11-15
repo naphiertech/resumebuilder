@@ -5,18 +5,21 @@ import { getTemplate } from '../../templates/registry';
 import { A4Document } from './A4Document';
 import { ZoomControls } from './ZoomControls';
 import { Button } from '../ui/Button';
+import { usePresence } from '../ui/usePresence';
 
 export const FocusPreview: React.FC = () => {
   const {
     resumeData,
     zoomLevel,
     setZoomLevel,
+    focusMode,
     toggleFocusMode,
     theme,
     toggleTheme,
     setExportModalOpen,
   } = useResumeStore();
 
+  const { isMounted, stateClassName } = usePresence(focusMode, 150);
   const containerRef = useRef<HTMLDivElement>(null);
   const hasInitializedZoom = useRef(false);
   const template = getTemplate('developer');
@@ -51,6 +54,10 @@ export const FocusPreview: React.FC = () => {
   }, [setZoomLevel]);
 
   useEffect(() => {
+    if (!focusMode) {
+      hasInitializedZoom.current = false;
+      return;
+    }
     if (hasInitializedZoom.current) return;
     hasInitializedZoom.current = true;
 
@@ -59,10 +66,14 @@ export const FocusPreview: React.FC = () => {
     } else {
       setZoomLevel(1.0);
     }
-  }, [handleFitToWidth, setZoomLevel]);
+  }, [focusMode, handleFitToWidth, setZoomLevel]);
+
+  if (!isMounted) return null;
 
   return (
-    <div className="fixed inset-0 z-40 bg-background/98 backdrop-blur-md flex flex-col items-center overflow-hidden animate-in fade-in duration-200">
+    <div
+      className={`t-modal ${stateClassName} fixed inset-0 z-40 bg-background/98 backdrop-blur-md flex flex-col items-center overflow-hidden`}
+    >
       {/* Minimal Floating Top Bar */}
       <div className="w-full h-13 sm:h-14 border-b border-gray-200 px-3 sm:px-6 flex items-center justify-between bg-background/90 backdrop-blur z-50 pt-safe shrink-0 gap-2">
         <div className="flex items-center gap-2 min-w-0">
@@ -90,7 +101,14 @@ export const FocusPreview: React.FC = () => {
             aria-label="Toggle theme"
             className="h-8 w-8 p-0"
           >
-            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            <span className="t-icon-swap" data-state={theme === 'light' ? 'a' : 'b'}>
+              <span className="t-icon" data-icon="a">
+                <Moon className="w-4 h-4" />
+              </span>
+              <span className="t-icon" data-icon="b">
+                <Sun className="w-4 h-4" />
+              </span>
+            </span>
           </Button>
 
           <Button
@@ -121,7 +139,7 @@ export const FocusPreview: React.FC = () => {
         className="flex-1 w-full overflow-auto halftone-dots p-3 sm:p-8 flex flex-col items-center select-none box-border"
       >
         <div
-          className="transition-transform duration-100 ease-out origin-top my-2 sm:my-4 shrink-0"
+          className="transition-transform duration-150 ease-[var(--ease-smooth-out)] origin-top my-2 sm:my-4 shrink-0"
           style={{
             transform: `scale(${zoomLevel})`,
             marginBottom: `${Math.max(0, (zoomLevel - 1) * 700)}px`,

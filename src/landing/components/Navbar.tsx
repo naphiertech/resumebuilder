@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { FileText, ArrowRight, Menu, X, Sun, Moon, UploadCloud } from 'lucide-react';
+import { FileText, Menu, X, Sun, Moon, UploadCloud } from 'lucide-react';
 import { LANDING_NAV_LINKS } from '../data/landingContent';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
+import { LearnMoreChevron } from '../../components/ui/MotionPrimitives';
 
 interface NavbarProps {
   onOpenEditor: () => void;
@@ -44,15 +45,21 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenEditor, onImportResume }) 
             type="button"
             onClick={toggleTheme}
             title="Toggle theme"
-            className="p-1.5 rounded-lg text-gray-500 hover:text-ink hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            className="t-icon-swap w-8 h-8 rounded-lg text-gray-500 hover:text-ink hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
+            data-state={theme === 'light' ? 'a' : 'b'}
           >
-            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            <span className="t-icon-swap-item t-icon-swap-a">
+              <Moon className="w-4 h-4" />
+            </span>
+            <span className="t-icon-swap-item t-icon-swap-b">
+              <Sun className="w-4 h-4" />
+            </span>
           </button>
 
           <button
             type="button"
             onClick={onImportResume}
-            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-background hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium text-ink transition-all shadow-xs active:scale-95"
+            className="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-background hover:bg-gray-50 dark:hover:bg-gray-800 text-xs font-medium text-ink transition-[background-color,border-color,color,transform] duration-150 shadow-xs active:scale-[0.97]"
           >
             <UploadCloud className="w-3.5 h-3.5 text-orange-600" />
             <span>Import Resume</span>
@@ -61,10 +68,10 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenEditor, onImportResume }) 
           <button
             type="button"
             onClick={onOpenEditor}
-            className="inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-background text-xs font-medium hover:opacity-90 transition-all shadow-sm active:scale-95"
+            className="t-learn inline-flex items-center gap-1.5 px-4 py-2 rounded-lg bg-ink text-background text-xs font-medium hover:opacity-90 transition-[opacity,transform] duration-150 shadow-sm active:scale-[0.97]"
           >
             <span>Open Editor</span>
-            <ArrowRight className="w-3.5 h-3.5" />
+            <LearnMoreChevron />
           </button>
         </div>
 
@@ -73,63 +80,81 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenEditor, onImportResume }) 
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-1.5 text-gray-500 hover:text-ink"
+            aria-label="Toggle theme"
+            className="t-icon-swap w-8 h-8 text-gray-500 hover:text-ink"
+            data-state={theme === 'light' ? 'a' : 'b'}
           >
-            {theme === 'light' ? <Moon className="w-4 h-4" /> : <Sun className="w-4 h-4" />}
+            <span className="t-icon-swap-item t-icon-swap-a">
+              <Moon className="w-4 h-4" />
+            </span>
+            <span className="t-icon-swap-item t-icon-swap-b">
+              <Sun className="w-4 h-4" />
+            </span>
           </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="p-1.5 text-gray-600 hover:text-ink"
+            className="t-icon-swap w-8 h-8 text-gray-600 hover:text-ink"
             aria-label="Toggle menu"
+            aria-expanded={mobileMenuOpen}
+            data-state={mobileMenuOpen ? 'b' : 'a'}
           >
-            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+            <span className="t-icon-swap-item t-icon-swap-a">
+              <Menu className="w-5 h-5" />
+            </span>
+            <span className="t-icon-swap-item t-icon-swap-b">
+              <X className="w-5 h-5" />
+            </span>
           </button>
         </div>
       </div>
 
-      {/* Mobile Menu Dropdown */}
-      {mobileMenuOpen && (
-        <div className="sm:hidden border-b border-gray-200 bg-background/98 px-4 py-4 space-y-3 animate-in slide-in-from-top-2 duration-150">
-          <nav className="flex flex-col space-y-2.5">
-            {LANDING_NAV_LINKS.map((link) => (
-              <a
-                key={link.label}
-                href={link.href}
-                onClick={() => setMobileMenuOpen(false)}
-                className="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-ink py-1"
-              >
-                {link.label}
-              </a>
-            ))}
-          </nav>
-          <div className="pt-2 border-t border-gray-100 dark:border-gray-800 space-y-2">
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onImportResume();
-              }}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-background text-ink text-xs font-semibold shadow-xs active:scale-95"
-            >
-              <UploadCloud className="w-4 h-4 text-orange-600" />
-              <span>Import Existing Resume</span>
-            </button>
+      {/* Mobile Menu Dropdown via Grid Disclosure */}
+      <div className="sm:hidden t-acc" data-open={mobileMenuOpen ? 'true' : 'false'}>
+        <div className="t-acc-panel">
+          <div className="t-acc-panel-inner">
+            <div className="border-b border-gray-200 bg-background/98 px-4 py-4 space-y-3">
+              <nav className="flex flex-col space-y-2.5">
+                {LANDING_NAV_LINKS.map((link) => (
+                  <a
+                    key={link.label}
+                    href={link.href}
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="text-sm font-medium text-gray-700 dark:text-gray-300 hover:text-ink py-1"
+                  >
+                    {link.label}
+                  </a>
+                ))}
+              </nav>
+              <div className="pt-2 border-t border-gray-100 dark:border-gray-800 space-y-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onImportResume();
+                  }}
+                  className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl border border-gray-200 dark:border-gray-700 bg-background text-ink text-xs font-semibold shadow-xs active:scale-[0.97] transition-transform duration-150"
+                >
+                  <UploadCloud className="w-4 h-4 text-orange-600" />
+                  <span>Import Existing Resume</span>
+                </button>
 
-            <button
-              type="button"
-              onClick={() => {
-                setMobileMenuOpen(false);
-                onOpenEditor();
-              }}
-              className="w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-orange-600 text-white text-xs font-semibold shadow-sm active:scale-95"
-            >
-              <span>Create From Scratch</span>
-              <ArrowRight className="w-3.5 h-3.5" />
-            </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMobileMenuOpen(false);
+                    onOpenEditor();
+                  }}
+                  className="t-learn w-full flex items-center justify-center gap-2 py-2.5 px-4 rounded-xl bg-orange-600 text-white text-xs font-semibold shadow-sm active:scale-[0.97] transition-transform duration-150"
+                >
+                  <span>Create From Scratch</span>
+                  <LearnMoreChevron />
+                </button>
+              </div>
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </header>
   );
 };

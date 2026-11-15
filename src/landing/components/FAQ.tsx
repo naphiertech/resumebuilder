@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { FAQ_DATA } from '../data/landingContent';
-import { ChevronDown, ChevronUp } from 'lucide-react';
+import { AccordionChevron } from '../../components/ui/MotionPrimitives';
 
 export const FAQ: React.FC = () => {
   const [openIndex, setOpenIndex] = useState<number | null>(0);
@@ -35,7 +35,8 @@ export const FAQ: React.FC = () => {
             return (
               <div
                 key={item.question}
-                className="border border-gray-200 rounded-2xl bg-background overflow-hidden transition-all duration-150 shadow-xs hover:border-gray-300 dark:hover:border-gray-700"
+                data-open={isOpen ? 'true' : 'false'}
+                className="t-acc border border-gray-200 rounded-2xl bg-background overflow-hidden transition-[border-color,box-shadow] duration-150 shadow-xs hover:border-gray-300 dark:hover:border-gray-700"
               >
                 <button
                   type="button"
@@ -47,7 +48,7 @@ export const FAQ: React.FC = () => {
                 >
                   <span className="leading-snug">{item.question}</span>
                   <div className="w-6 h-6 rounded-full bg-gray-100 dark:bg-gray-800 flex items-center justify-center shrink-0 text-gray-500">
-                    {isOpen ? <ChevronUp className="w-3.5 h-3.5" /> : <ChevronDown className="w-3.5 h-3.5" />}
+                    <AccordionChevron isOpen={isOpen} className="w-3.5 h-3.5" />
                   </div>
                 </button>
 
@@ -55,11 +56,13 @@ export const FAQ: React.FC = () => {
                   id={contentId}
                   role="region"
                   aria-labelledby={headerId}
-                  className={`px-4 pb-4 sm:px-5 sm:pb-5 pt-0 text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed border-t border-gray-100 dark:border-gray-800 ${
-                    isOpen ? 'block animate-in fade-in duration-150' : 'hidden'
-                  }`}
+                  className="t-acc-panel"
                 >
-                  <p>{item.answer}</p>
+                  <div className="t-acc-panel-inner">
+                    <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 text-xs sm:text-sm text-gray-600 dark:text-gray-400 leading-relaxed border-t border-gray-100 dark:border-gray-800">
+                      <p>{item.answer}</p>
+                    </div>
+                  </div>
                 </div>
               </div>
             );

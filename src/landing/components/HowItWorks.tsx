@@ -82,7 +82,7 @@ export const HowItWorks: React.FC = () => {
           {HOW_IT_WORKS_STEPS.map((step, index) => (
             <div
               key={step.step}
-              className="flex flex-col justify-between p-6 rounded-2xl border border-gray-200 bg-background hover:border-gray-300 dark:hover:border-gray-700 shadow-xs hover:shadow-md transition-all duration-200"
+              className="t-card-hover flex flex-col justify-between p-6 rounded-2xl border border-gray-200 bg-background hover:border-gray-300 dark:hover:border-gray-700 shadow-xs hover:shadow-md"
             >
               <div>
                 <div className="flex items-center justify-between mb-4">

@@ -16,6 +16,7 @@ import {
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { useJobMatchStore } from '../../features/jobMatch/store/jobMatchStore';
 import { Button } from '../ui/Button';
+import { usePresence } from '../ui/usePresence';
 import { JobMatchRecommendation, RequirementImportance } from '../../features/jobMatch/types';
 
 export const JobMatchModal: React.FC = () => {
@@ -36,6 +37,8 @@ export const JobMatchModal: React.FC = () => {
     resetAnalysis,
   } = useJobMatchStore();
 
+  const { isMounted, stateClassName } = usePresence(isOpen, 150);
+
   // Close on Escape
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
@@ -47,7 +50,7 @@ export const JobMatchModal: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, isAnalyzing, setIsOpen]);
 
-  if (!isOpen) return null;
+  if (!isMounted) return null;
 
   const candidateName = resumeData.personalInfo?.fullName || 'Current Resume';
   const totalSections = resumeData.sectionOrder.length;
@@ -88,11 +91,22 @@ export const JobMatchModal: React.FC = () => {
     }
   };
 
+  const viewKey = isAnalyzing ? 'analyzing' : result ? 'result' : 'input';
+
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 bg-black/60 backdrop-blur-xs animate-in fade-in duration-200">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-4 overflow-hidden">
+      <div
+        className={`t-backdrop ${stateClassName} fixed inset-0 bg-black/60 backdrop-blur-xs`}
+        onClick={() => {
+          if (!isAnalyzing) setIsOpen(false);
+        }}
+        aria-hidden="true"
+      />
       <div 
-        className="bg-background border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden animate-in zoom-in-95 duration-200"
+        className={`t-modal ${stateClassName} relative z-10 bg-background border border-gray-200 dark:border-gray-800 rounded-2xl shadow-2xl w-full max-w-3xl max-h-[90vh] flex flex-col overflow-hidden`}
         onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-modal="true"
       >
         {/* Header */}
         <div className="px-5 py-4 border-b border-gray-200/80 dark:border-gray-800 flex items-center justify-between gap-3 bg-gray-50/50 dark:bg-gray-900/40 shrink-0">
@@ -124,7 +138,7 @@ export const JobMatchModal: React.FC = () => {
         </div>
 
         {/* Content Area */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
+        <div key={viewKey} className="t-step-panel flex-1 overflow-y-auto p-5 space-y-5">
           {/* Privacy Consent Banner */}
           {!privacyAccepted && (
             <div className="p-3.5 rounded-xl bg-orange-50/70 dark:bg-orange-950/30 border border-orange-200/80 dark:border-orange-900/60 flex items-start gap-3 text-xs">
@@ -167,7 +181,11 @@ export const JobMatchModal: React.FC = () => {
               </div>
 
               <div className="space-y-1.5 max-w-sm">
-                <h3 className="text-base font-bold text-ink">Analyzing Job Alignment...</h3>
+                <h3 className="text-base font-bold text-ink">
+                  <span className="t-shimmer" data-text="Analyzing Job Alignment...">
+                    Analyzing Job Alignment...
+                  </span>
+                </h3>
                 <p className="text-xs text-gray-500">
                   Gemini is evaluating your structured experience against the job requirements.
                 </p>
@@ -430,7 +448,7 @@ export const JobMatchModal: React.FC = () => {
                   value={jobDescription}
                   onChange={(e) => setJobDescription(e.target.value)}
                   placeholder="Paste the full job description or requirements here (minimum 20 characters)..."
-                  className="w-full p-3.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-background text-ink text-xs focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-hidden transition-all resize-y font-sans leading-relaxed"
+                  className="w-full p-3.5 rounded-xl border border-gray-200 dark:border-gray-800 bg-background text-ink text-xs focus:ring-2 focus:ring-orange-500/20 focus:border-orange-500 outline-hidden transition-colors resize-y font-sans leading-relaxed"
                 />
               </div>
             </div>

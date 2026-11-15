@@ -1,27 +1,29 @@
 import React from 'react';
 import { Check, Sparkles, UploadCloud } from 'lucide-react';
 import { HERO_CONTENT } from '../data/landingContent';
+import { LearnMoreChevron } from '../../components/ui/MotionPrimitives';
 
 interface HeroProps {
+  isLoaded?: boolean;
   onOpenEditor: () => void;
   onImportResume: () => void;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onOpenEditor, onImportResume }) => {
+export const Hero: React.FC<HeroProps> = ({ isLoaded = true, onOpenEditor, onImportResume }) => {
   return (
     <section className="relative pt-12 sm:pt-20 pb-16 sm:pb-24 overflow-hidden landing-dots">
       {/* Background radial glow */}
       <div className="absolute inset-0 landing-glow pointer-events-none" />
 
-      <div className="relative max-w-5xl mx-auto px-4 sm:px-6 text-center">
+      <div className={`relative max-w-5xl mx-auto px-4 sm:px-6 text-center t-stagger ${isLoaded ? 'is-shown' : ''}`}>
         {/* Announcement Badge */}
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-orange-500/30 bg-orange-50/80 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 text-[11px] font-mono font-medium tracking-wide mb-5 sm:mb-6 shadow-xs animate-in fade-in slide-in-from-bottom-2 duration-300">
+        <div className="t-stagger-line t-stagger-line--1 inline-flex items-center gap-1.5 px-3 py-1 rounded-full border border-orange-500/30 bg-orange-50/80 dark:bg-orange-950/30 text-orange-700 dark:text-orange-300 text-[11px] font-mono font-medium tracking-wide mb-5 sm:mb-6 shadow-xs">
           <Sparkles className="w-3.5 h-3.5 text-orange-600" />
           <span>{HERO_CONTENT.badge}</span>
         </div>
 
         {/* Main Display Heading */}
-        <h1 className="serif-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-ink mb-5 sm:mb-6 leading-[1.1]">
+        <h1 className="t-stagger-line t-stagger-line--2 serif-display text-4xl sm:text-6xl lg:text-7xl font-bold tracking-tight text-ink mb-5 sm:mb-6 leading-[1.1]">
           Build your resume. <br className="hidden sm:inline" />
           <span className="italic font-normal text-neutral-800 dark:text-neutral-200">
             See it come to life.
@@ -29,24 +31,25 @@ export const Hero: React.FC<HeroProps> = ({ onOpenEditor, onImportResume }) => {
         </h1>
 
         {/* Supporting Copy */}
-        <p className="max-w-2xl mx-auto text-sm sm:text-base text-gray-600 dark:text-gray-300 mb-8 sm:mb-10 leading-relaxed">
+        <p className="t-stagger-line t-stagger-line--3 max-w-2xl mx-auto text-sm sm:text-base text-gray-600 dark:text-gray-300 mb-8 sm:mb-10 leading-relaxed">
           {HERO_CONTENT.subtitle}
         </p>
 
         {/* Dual Primary CTA Options: Create From Scratch & Import Existing Resume */}
-        <div className="flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-8 sm:mb-10 max-w-md sm:max-w-none mx-auto">
+        <div className="t-stagger-line t-stagger-line--4 flex flex-col sm:flex-row items-center justify-center gap-3 sm:gap-4 mb-8 sm:mb-10 max-w-md sm:max-w-none mx-auto">
           <button
             type="button"
             onClick={onOpenEditor}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-semibold shadow-md hover:shadow-lg transition-all active:scale-[0.98]"
+            className="t-learn w-full sm:w-auto inline-flex items-center justify-center gap-2 px-7 py-3.5 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-sm font-semibold shadow-md hover:shadow-lg transition-[background-color,box-shadow,transform] duration-150 active:scale-[0.98]"
           >
-            <span>Create From Scratch →</span>
+            <span>Create From Scratch</span>
+            <LearnMoreChevron />
           </button>
 
           <button
             type="button"
             onClick={onImportResume}
-            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-background/90 text-ink text-sm font-medium transition-all shadow-xs active:scale-[0.98]"
+            className="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-6 py-3.5 rounded-xl border border-gray-200 dark:border-gray-700 hover:border-gray-300 dark:hover:border-gray-600 bg-background/90 text-ink text-sm font-medium transition-[border-color,background-color,transform] duration-150 shadow-xs active:scale-[0.98]"
           >
             <UploadCloud className="w-4 h-4 text-orange-600" />
             <span>Import Existing Resume</span>
@@ -54,7 +57,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenEditor, onImportResume }) => {
         </div>
 
         {/* Supporting Points */}
-        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-mono text-gray-500 mb-12 sm:mb-16">
+        <div className="t-stagger-line t-stagger-line--5 flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-xs font-mono text-gray-500 mb-12 sm:mb-16">
           {HERO_CONTENT.proofPoints.map((point) => (
             <span key={point} className="inline-flex items-center gap-1.5">
               <Check className="w-3.5 h-3.5 text-orange-600 shrink-0" />
@@ -64,7 +67,7 @@ export const Hero: React.FC<HeroProps> = ({ onOpenEditor, onImportResume }) => {
         </div>
 
         {/* Hero Visual Mockup */}
-        <div className="relative max-w-4xl mx-auto">
+        <div className="t-stagger-line t-stagger-line--6 relative max-w-4xl mx-auto">
           {/* Laptop Mockup Wrapper */}
           <div className="laptop-frame p-2 sm:p-3 pb-0 bg-neutral-900 border border-neutral-800 rounded-t-2xl shadow-2xl">
             {/* Browser top chrome */}

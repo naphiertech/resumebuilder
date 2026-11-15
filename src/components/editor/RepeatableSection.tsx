@@ -58,7 +58,9 @@ const SortableItemCard: React.FC<SortableItemCardProps> = ({
     <div
       ref={setNodeRef}
       style={style}
-      className={`border rounded-lg transition-all duration-150 ${
+      data-open={isExpanded ? 'true' : 'false'}
+      data-dragging={isDragging ? 'true' : 'false'}
+      className={`t-acc border rounded-lg transition-[border-color,background-color,box-shadow] duration-150 ${
         isExpanded
           ? 'bg-background border-gray-300 dark:border-gray-400/50 shadow-bryl-card'
           : 'bg-gray-50/60 dark:bg-gray-800/30 border-gray-200 hover:border-gray-300'
@@ -108,13 +110,17 @@ const SortableItemCard: React.FC<SortableItemCardProps> = ({
             size="xs"
             onClick={() => setIsExpanded(!isExpanded)}
             title={isExpanded ? 'Collapse' : 'Edit'}
+            aria-expanded={isExpanded}
             className="h-7 px-1.5 text-gray-500 hover:text-ink text-[11px]"
           >
-            {isExpanded ? (
-              <ChevronUp className="w-3.5 h-3.5" />
-            ) : (
-              <Edit3 className="w-3.5 h-3.5" />
-            )}
+            <span className="t-icon-swap" data-state={isExpanded ? 'b' : 'a'}>
+              <span className="t-icon" data-icon="a">
+                <Edit3 className="w-3.5 h-3.5" />
+              </span>
+              <span className="t-icon" data-icon="b">
+                <ChevronUp className="w-3.5 h-3.5" />
+              </span>
+            </span>
           </Button>
 
           <Button
@@ -143,23 +149,25 @@ const SortableItemCard: React.FC<SortableItemCardProps> = ({
         </div>
       </div>
 
-      {/* Expanded Form Content */}
-      {isExpanded && (
-        <div className="p-3 sm:p-4 border-t border-gray-200 bg-background rounded-b-lg space-y-3">
-          {renderForm()}
-          <div className="flex justify-end pt-1">
-            <Button
-              type="button"
-              variant="outline"
-              size="xs"
-              onClick={() => setIsExpanded(false)}
-              className="text-xs h-7 px-2.5"
-            >
-              Done Editing
-            </Button>
+      {/* Expanded Form Content (CSS Grid 0fr -> 1fr) */}
+      <div className="t-acc-panel" data-panel-open={isExpanded ? 'true' : 'false'}>
+        <div className="t-acc-panel-inner">
+          <div className="p-3 sm:p-4 border-t border-gray-200 bg-background rounded-b-lg space-y-3">
+            {renderForm()}
+            <div className="flex justify-end pt-1">
+              <Button
+                type="button"
+                variant="outline"
+                size="xs"
+                onClick={() => setIsExpanded(false)}
+                className="text-xs h-7 px-2.5"
+              >
+                Done Editing
+              </Button>
+            </div>
           </div>
         </div>
-      )}
+      </div>
     </div>
   );
 };
