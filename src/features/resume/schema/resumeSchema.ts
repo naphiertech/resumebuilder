@@ -47,6 +47,8 @@ export const personalInfoSchema = z.object({
   email: z.string(),
   linkedin: z.string(),
   github: z.string(),
+  photoDataUrl: z.string().optional(),
+  headerBullets: z.array(z.string()).optional(),
 });
 
 export const educationEntrySchema = z.object({
@@ -99,6 +101,16 @@ export const additionalInfoSchema = z.object({
   languages: z.string(),
 });
 
+export const characterReferenceEntrySchema = z.object({
+  id: z.string(),
+  fullName: z.string(),
+  position: z.string(),
+  company: z.string(),
+  phone: z.string(),
+  email: z.string(),
+  relationship: z.string().optional(),
+});
+
 export const resumeSchema = z.object({
   sectionOrder: z.array(z.string()).optional(),
   personalInfo: personalInfoSchema,
@@ -107,5 +119,6 @@ export const resumeSchema = z.object({
   projects: z.array(projectEntrySchema),
   activities: z.array(activityEntrySchema),
   additional: additionalInfoSchema,
+  characterReferences: z.array(characterReferenceEntrySchema).optional(),
   customSections: z.record(customSectionSchema).optional(),
 });

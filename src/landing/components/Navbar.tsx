@@ -44,14 +44,15 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenEditor, onImportResume }) 
           <button
             type="button"
             onClick={toggleTheme}
-            title="Toggle theme"
+            title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} theme`}
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
             className="t-icon-swap w-8 h-8 rounded-lg text-gray-500 hover:text-ink hover:bg-gray-100 dark:hover:bg-gray-800 transition-colors"
             data-state={theme === 'light' ? 'a' : 'b'}
           >
-            <span className="t-icon-swap-item t-icon-swap-a">
+            <span className="t-icon" data-icon="a">
               <Moon className="w-4 h-4" />
             </span>
-            <span className="t-icon-swap-item t-icon-swap-b">
+            <span className="t-icon" data-icon="b">
               <Sun className="w-4 h-4" />
             </span>
           </button>
@@ -80,29 +81,30 @@ export const Navbar: React.FC<NavbarProps> = ({ onOpenEditor, onImportResume }) 
           <button
             type="button"
             onClick={toggleTheme}
-            aria-label="Toggle theme"
-            className="t-icon-swap w-8 h-8 text-gray-500 hover:text-ink"
+            title={`Switch to ${theme === 'light' ? 'Dark' : 'Light'} theme`}
+            aria-label={`Switch to ${theme === 'light' ? 'dark' : 'light'} theme`}
+            className="t-icon-swap w-8 h-8 rounded-lg text-gray-500 hover:text-ink"
             data-state={theme === 'light' ? 'a' : 'b'}
           >
-            <span className="t-icon-swap-item t-icon-swap-a">
+            <span className="t-icon" data-icon="a">
               <Moon className="w-4 h-4" />
             </span>
-            <span className="t-icon-swap-item t-icon-swap-b">
+            <span className="t-icon" data-icon="b">
               <Sun className="w-4 h-4" />
             </span>
           </button>
           <button
             type="button"
             onClick={() => setMobileMenuOpen(!mobileMenuOpen)}
-            className="t-icon-swap w-8 h-8 text-gray-600 hover:text-ink"
+            className="t-icon-swap w-8 h-8 rounded-lg text-gray-600 hover:text-ink"
             aria-label="Toggle menu"
             aria-expanded={mobileMenuOpen}
             data-state={mobileMenuOpen ? 'b' : 'a'}
           >
-            <span className="t-icon-swap-item t-icon-swap-a">
+            <span className="t-icon" data-icon="a">
               <Menu className="w-5 h-5" />
             </span>
-            <span className="t-icon-swap-item t-icon-swap-b">
+            <span className="t-icon" data-icon="b">
               <X className="w-5 h-5" />
             </span>
           </button>

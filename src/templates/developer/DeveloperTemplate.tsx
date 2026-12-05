@@ -1,22 +1,84 @@
 import React from 'react';
-import { ResumeData, SectionId, DEFAULT_SECTION_ORDER, CustomSection } from '../../features/resume/types/resume';
+import { Home, Phone, Mail, Linkedin, Globe } from 'lucide-react';
+import {
+  ResumeData,
+  SectionId,
+  TemplateId,
+  DEFAULT_SECTION_ORDER,
+  CustomSection,
+} from '../../features/resume/types/resume';
 import { formatResumeDate, formatResumeDateRange } from '../../features/resume/utils/dateUtils';
+import { resolveSemanticHref } from '../../features/resume/utils/linkUtils';
 
 interface DeveloperTemplateProps {
   data: ResumeData;
+  variant?: TemplateId;
 }
 
-export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) => {
-  const { personalInfo, education, workExperience, projects, activities, additional, customSections } = data;
+export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({
+  data,
+  variant = 'developer',
+}) => {
+  const {
+    personalInfo,
+    education,
+    workExperience,
+    projects,
+    activities,
+    additional,
+    characterReferences,
+    customSections,
+  } = data;
   const sectionOrder = data.sectionOrder || DEFAULT_SECTION_ORDER;
+  const isProfessionalStandard = variant === 'professional-standard';
 
-  // Build contact row items
-  const contactParts: string[] = [];
-  if (personalInfo.location?.trim()) contactParts.push(personalInfo.location.trim());
-  if (personalInfo.phone?.trim()) contactParts.push(personalInfo.phone.trim());
-  if (personalInfo.email?.trim()) contactParts.push(personalInfo.email.trim());
-  if (personalInfo.linkedin?.trim()) contactParts.push(personalInfo.linkedin.trim());
-  if (personalInfo.github?.trim()) contactParts.push(personalInfo.github.trim());
+  const contactParts: Array<{ key: string; text: string; href: string | null }> = [];
+  if (personalInfo.location?.trim()) {
+    contactParts.push({ key: 'location', text: personalInfo.location.trim(), href: null });
+  }
+  if (personalInfo.phone?.trim()) {
+    const val = personalInfo.phone.trim();
+    contactParts.push({ key: 'phone', text: val, href: resolveSemanticHref('phone', val) });
+  }
+  if (personalInfo.email?.trim()) {
+    const val = personalInfo.email.trim();
+    contactParts.push({ key: 'email', text: val, href: resolveSemanticHref('email', val) });
+  }
+  if (personalInfo.linkedin?.trim()) {
+    const val = personalInfo.linkedin.trim();
+    contactParts.push({ key: 'linkedin', text: val, href: resolveSemanticHref('url', val) });
+  }
+  if (personalInfo.github?.trim()) {
+    const val = personalInfo.github.trim();
+    contactParts.push({ key: 'github', text: val, href: resolveSemanticHref('url', val) });
+  }
+
+  const renderLinkOrText = (text: string, href: string | null, className = '') => {
+    if (!href) {
+      return className ? <span className={className}>{text}</span> : <>{text}</>;
+    }
+    const isHttp = /^https?:\/\//i.test(href);
+    return (
+      <a
+        href={href}
+        target={isHttp ? '_blank' : undefined}
+        rel={isHttp ? 'noopener noreferrer' : undefined}
+        className={`text-inherit no-underline hover:underline decoration-neutral-400 underline-offset-2 print:no-underline ${className}`}
+      >
+        {text}
+      </a>
+    );
+  };
+
+  const populatedReferences = (characterReferences || []).filter(
+    (ref) =>
+      ref.fullName?.trim() ||
+      ref.position?.trim() ||
+      ref.company?.trim() ||
+      ref.phone?.trim() ||
+      ref.email?.trim() ||
+      ref.relationship?.trim()
+  );
 
   const renderCustomSection = (section: CustomSection) => {
     if (!section || !section.entries || section.entries.length === 0) return null;
@@ -48,7 +110,13 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
                 f.id !== primaryField?.id &&
                 f.id !== dateField?.id &&
                 f.id !== locationField?.id &&
-                (f.type === 'text' || f.type === 'url' || f.type === 'number')
+                (f.type === 'text' || f.type === 'url' || f.type === 'email' || f.type === 'tel' || f.type === 'number')
+            );
+            const extraLinkFields = section.fields.filter(
+              (f) =>
+                f.id !== primaryField?.id &&
+                f.id !== secondaryField?.id &&
+                (f.type === 'url' || f.type === 'email' || f.type === 'tel')
             );
             const textareaField = section.fields.find((f) => f.type === 'textarea');
             const bulletsField = section.fields.find((f) => f.type === 'bullets');
@@ -61,6 +129,19 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
             const textareaVal = textareaField && entry.values[textareaField.id] !== undefined ? String(entry.values[textareaField.id]) : '';
             const bulletsVal = bulletsField ? entry.values[bulletsField.id] : undefined;
 
+            const primaryHref = resolveSemanticHref(
+              primaryField?.type === 'url' || primaryField?.type === 'email' || primaryField?.type === 'tel'
+                ? primaryField.type
+                : 'auto',
+              primaryVal
+            );
+            const secondaryHref = resolveSemanticHref(
+              secondaryField?.type === 'url' || secondaryField?.type === 'email' || secondaryField?.type === 'tel'
+                ? secondaryField.type
+                : 'auto',
+              secondaryVal
+            );
+
             const topMetaRight = dateVal || locationVal;
 
             return (
@@ -68,7 +149,9 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
                 {/* Line 1: Primary + Right Meta */}
                 {(primaryVal || topMetaRight) && (
                   <div className="flex justify-between items-baseline">
-                    <span className="font-bold text-black">{primaryVal}</span>
+                    <span className="font-bold text-black">
+                      {renderLinkOrText(primaryVal, primaryHref)}
+                    </span>
                     {topMetaRight && (
                       <span className="text-black text-right shrink-0 ml-2">
                         {topMetaRight}
@@ -80,7 +163,9 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
                 {/* Line 2: Secondary / Subtitle */}
                 {secondaryVal && (
                   <div className="flex justify-between items-baseline">
-                    <span className="text-black">{secondaryVal}</span>
+                    <span className="text-black">
+                      {renderLinkOrText(secondaryVal, secondaryHref)}
+                    </span>
                     {dateVal && locationVal && (
                       <span className="text-black text-right shrink-0 ml-2">
                         {dateVal}
@@ -88,6 +173,21 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
                     )}
                   </div>
                 )}
+
+                {/* Extra link fields (e.g., Verification URL, DOI Link) */}
+                {extraLinkFields.map((lf) => {
+                  const val = entry.values[lf.id] !== undefined ? String(entry.values[lf.id]).trim() : '';
+                  if (!val) return null;
+                  const href = resolveSemanticHref(
+                    lf.type as 'url' | 'email' | 'tel',
+                    val
+                  );
+                  return (
+                    <div key={lf.id} className="text-black break-words">
+                      {renderLinkOrText(val, href)}
+                    </div>
+                  );
+                })}
 
                 {/* Line 3: Description */}
                 {textareaVal && (
@@ -125,7 +225,134 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
     }
 
     switch (sectionId) {
-      case 'personal':
+      case 'personal': {
+        if (isProfessionalStandard) {
+          const headerBullets = (personalInfo.headerBullets || [])
+            .map((b) => b.trim())
+            .filter(Boolean);
+
+          const contactRows = [
+            personalInfo.location?.trim()
+              ? { key: 'location', text: personalInfo.location.trim(), href: null, Icon: Home }
+              : null,
+            personalInfo.phone?.trim()
+              ? {
+                  key: 'phone',
+                  text: personalInfo.phone.trim(),
+                  href: resolveSemanticHref('phone', personalInfo.phone),
+                  Icon: Phone,
+                }
+              : null,
+            personalInfo.email?.trim()
+              ? {
+                  key: 'email',
+                  text: personalInfo.email.trim(),
+                  href: resolveSemanticHref('email', personalInfo.email),
+                  Icon: Mail,
+                }
+              : null,
+            personalInfo.linkedin?.trim()
+              ? {
+                  key: 'linkedin',
+                  text: personalInfo.linkedin.trim(),
+                  href: resolveSemanticHref('url', personalInfo.linkedin),
+                  Icon: Linkedin,
+                }
+              : null,
+            personalInfo.github?.trim()
+              ? {
+                  key: 'github',
+                  text: personalInfo.github.trim(),
+                  href: resolveSemanticHref('url', personalInfo.github),
+                  Icon: Globe,
+                }
+              : null,
+          ].filter((item): item is NonNullable<typeof item> => item !== null);
+
+          const photoBox = personalInfo.photoDataUrl ? (
+            <div
+              className="shrink-0 bg-white overflow-hidden self-center"
+              style={{ width: '154px', height: '154px' }}
+            >
+              <img
+                src={personalInfo.photoDataUrl}
+                alt={personalInfo.fullName ? `${personalInfo.fullName} 2x2 photo` : 'Applicant 2x2 photo'}
+                className="w-full h-full object-cover block"
+              />
+            </div>
+          ) : (
+            <div
+              className="shrink-0 border border-dashed border-neutral-400 bg-neutral-50/70 flex flex-col items-center justify-center text-center px-2 select-none print:hidden self-center"
+              style={{ width: '154px', height: '154px' }}
+            >
+              <span className="text-[10.5px] font-mono uppercase tracking-widest text-neutral-500 font-semibold">
+                2 × 2 Photo
+              </span>
+              <span className="text-[9.5px] font-sans text-neutral-400 mt-1 leading-tight">
+                Upload in Personal Info
+              </span>
+            </div>
+          );
+
+          return (
+            <header key="section-personal" className="mb-3.5">
+              <div className="flex items-stretch gap-4">
+                {photoBox}
+
+                {/* Middle Column: Bold Name + Core Highlights */}
+                <div className="flex-1 min-w-0 flex flex-col justify-center text-left">
+                  {personalInfo.fullName?.trim() ? (
+                    <h1 className="text-[17.5px] font-bold tracking-wide uppercase leading-snug text-black">
+                      {personalInfo.fullName}
+                    </h1>
+                  ) : null}
+
+                  {headerBullets.length > 0 ? (
+                    <ul className="list-disc ml-4 mt-1.5 space-y-1 text-[12px] leading-snug text-black">
+                      {headerBullets.map((bullet, idx) => (
+                        <li key={idx} className="pl-0.5">
+                          {bullet}
+                        </li>
+                      ))}
+                    </ul>
+                  ) : null}
+                </div>
+
+                {/* Right Column: Right-Aligned Contact Stack with Monochrome Icons */}
+                {contactRows.length > 0 ? (
+                  <div className="shrink-0 max-w-[235px] flex flex-col justify-center items-end text-right space-y-1.5 text-[11.5px] leading-snug text-black">
+                    {contactRows.map(({ key, text, href, Icon }) => {
+                      const isHttp = href ? /^https?:\/\//i.test(href) : false;
+                      return href ? (
+                        <a
+                          key={key}
+                          href={href}
+                          target={isHttp ? '_blank' : undefined}
+                          rel={isHttp ? 'noopener noreferrer' : undefined}
+                          className="flex items-center justify-end gap-1.5 max-w-full text-inherit no-underline hover:underline decoration-neutral-400 underline-offset-2 print:no-underline"
+                        >
+                          <span className="min-w-0 break-words">{text}</span>
+                          <Icon className="w-3 h-3 text-[#171717] shrink-0" strokeWidth={2} />
+                        </a>
+                      ) : (
+                        <div key={key} className="flex items-center justify-end gap-1.5 max-w-full">
+                          <span className="min-w-0 break-words">{text}</span>
+                          <Icon className="w-3 h-3 text-[#171717] shrink-0" strokeWidth={2} />
+                        </div>
+                      );
+                    })}
+                  </div>
+                ) : null}
+              </div>
+
+              {/* Full-width double horizontal divider matching editorial header */}
+              <div className="mt-2.5 border-t-[1.75px] border-black pt-[2px]">
+                <div className="border-t-[0.75px] border-black" />
+              </div>
+            </header>
+          );
+        }
+
         return (personalInfo.fullName?.trim() || contactParts.length > 0) ? (
           <header key="section-personal" className="text-center mb-3.5">
             {personalInfo.fullName?.trim() && (
@@ -135,11 +362,17 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
             )}
             {contactParts.length > 0 && (
               <p className="text-[12.5px] leading-snug text-neutral-800">
-                {contactParts.join('  |  ')}
+                {contactParts.map((part, idx) => (
+                  <React.Fragment key={part.key}>
+                    {idx > 0 ? '  |  ' : null}
+                    {renderLinkOrText(part.text, part.href)}
+                  </React.Fragment>
+                ))}
               </p>
             )}
           </header>
         ) : null;
+      }
 
       case 'education':
         return education && education.length > 0 ? (
@@ -388,6 +621,41 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({ data }) =>
                   )}
                 </div>
               )}
+            </div>
+          </section>
+        ) : null;
+
+      case 'characterReferences':
+        return isProfessionalStandard && populatedReferences.length > 0 ? (
+          <section key="section-characterReferences" className="mb-3.5">
+            <h2 className="text-[13.5px] font-bold uppercase tracking-wider border-b border-black pb-[1px] mb-2 text-black">
+              CHARACTER REFERENCES
+            </h2>
+            <div className="grid grid-cols-2 gap-x-6 gap-y-2.5 text-[12.5px] leading-snug text-black">
+              {populatedReferences.map((ref) => {
+                const roleOrg = [ref.position?.trim(), ref.company?.trim()].filter(Boolean).join(', ');
+                return (
+                  <div key={ref.id} className="min-w-0 break-words">
+                    {ref.fullName?.trim() ? (
+                      <div className="font-bold text-black">{ref.fullName.trim()}</div>
+                    ) : null}
+                    {roleOrg ? <div className="text-black">{roleOrg}</div> : null}
+                    {ref.relationship?.trim() ? (
+                      <div className="italic text-neutral-700">{ref.relationship.trim()}</div>
+                    ) : null}
+                    {ref.phone?.trim() ? (
+                      <div className="text-black">
+                        {renderLinkOrText(ref.phone.trim(), resolveSemanticHref('phone', ref.phone))}
+                      </div>
+                    ) : null}
+                    {ref.email?.trim() ? (
+                      <div className="text-black">
+                        {renderLinkOrText(ref.email.trim(), resolveSemanticHref('email', ref.email))}
+                      </div>
+                    ) : null}
+                  </div>
+                );
+              })}
             </div>
           </section>
         ) : null;

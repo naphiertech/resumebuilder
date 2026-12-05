@@ -88,7 +88,7 @@ export async function validateResumeSnapshot(raw: unknown): Promise<SnapshotVali
   }
 
   // Array checks
-  const arrayFields = ['education', 'workExperience', 'projects', 'activities'];
+  const arrayFields = ['education', 'workExperience', 'projects', 'activities', 'characterReferences'];
   for (const field of arrayFields) {
     if (resume[field] !== undefined && !Array.isArray(resume[field])) {
       return {
@@ -167,6 +167,12 @@ export async function validateResumeSnapshot(raw: unknown): Promise<SnapshotVali
         email: String(resume.personalInfo.email || ''),
         linkedin: String(resume.personalInfo.linkedin || ''),
         github: String(resume.personalInfo.github || ''),
+        ...(typeof resume.personalInfo.photoDataUrl === 'string'
+          ? { photoDataUrl: resume.personalInfo.photoDataUrl }
+          : {}),
+        ...(Array.isArray(resume.personalInfo.headerBullets)
+          ? { headerBullets: resume.personalInfo.headerBullets }
+          : {}),
       },
       education: Array.isArray(resume.education) ? resume.education : [],
       workExperience: Array.isArray(resume.workExperience) ? resume.workExperience : [],
@@ -177,6 +183,9 @@ export async function validateResumeSnapshot(raw: unknown): Promise<SnapshotVali
         certifications: String(resume.additional?.certifications || ''),
         languages: String(resume.additional?.languages || ''),
       },
+      ...(Array.isArray(resume.characterReferences)
+        ? { characterReferences: resume.characterReferences }
+        : {}),
       customSections: resume.customSections || {},
     },
     appearanceSettings: obj.appearanceSettings || { theme: 'light' },
@@ -284,6 +293,12 @@ export function validateResumeSnapshotSync(raw: unknown): SnapshotValidationResu
         email: String(resume.personalInfo.email || ''),
         linkedin: String(resume.personalInfo.linkedin || ''),
         github: String(resume.personalInfo.github || ''),
+        ...(typeof resume.personalInfo.photoDataUrl === 'string'
+          ? { photoDataUrl: resume.personalInfo.photoDataUrl }
+          : {}),
+        ...(Array.isArray(resume.personalInfo.headerBullets)
+          ? { headerBullets: resume.personalInfo.headerBullets }
+          : {}),
       },
       education: Array.isArray(resume.education) ? resume.education : [],
       workExperience: Array.isArray(resume.workExperience) ? resume.workExperience : [],
@@ -294,6 +309,9 @@ export function validateResumeSnapshotSync(raw: unknown): SnapshotValidationResu
         certifications: String(resume.additional?.certifications || ''),
         languages: String(resume.additional?.languages || ''),
       },
+      ...(Array.isArray(resume.characterReferences)
+        ? { characterReferences: resume.characterReferences }
+        : {}),
       customSections: resume.customSections || {},
     },
     appearanceSettings: obj.appearanceSettings || { theme: 'light' },

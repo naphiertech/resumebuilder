@@ -1,6 +1,7 @@
 import React, { useRef, useEffect, useCallback } from 'react';
 import { Minimize2, Download, Sun, Moon } from 'lucide-react';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
+import { getPaperSizeSpec } from '../../features/resume/utils/paperSize';
 import { getTemplate } from '../../templates/registry';
 import { A4Document } from './A4Document';
 import { ZoomControls } from './ZoomControls';
@@ -10,6 +11,8 @@ import { usePresence } from '../ui/usePresence';
 export const FocusPreview: React.FC = () => {
   const {
     resumeData,
+    activeTemplateId,
+    paperSize,
     zoomLevel,
     setZoomLevel,
     focusMode,
@@ -22,11 +25,9 @@ export const FocusPreview: React.FC = () => {
   const { isMounted, stateClassName } = usePresence(focusMode, 150);
   const containerRef = useRef<HTMLDivElement>(null);
   const hasInitializedZoom = useRef(false);
-  const template = getTemplate('developer');
+  const template = getTemplate(activeTemplateId);
   const PreviewComponent = template.previewComponent;
-
-  const A4_WIDTH_PX = 794;
-  const A4_HEIGHT_PX = 1123;
+  const spec = getPaperSizeSpec(paperSize);
 
   const handleFitToWidth = useCallback(() => {
     if (containerRef.current) {
@@ -42,8 +43,8 @@ export const FocusPreview: React.FC = () => {
       const availableWidth = Math.max(200, containerWidth - horizontalPadding);
       const availableHeight = Math.max(300, containerHeight - verticalPadding);
 
-      const widthScale = availableWidth / A4_WIDTH_PX;
-      const heightScale = availableHeight / A4_HEIGHT_PX;
+      const widthScale = availableWidth / spec.domWidthPx;
+      const heightScale = availableHeight / spec.domHeightPx;
 
       const calculatedScale = isMobile
         ? Math.min(1.2, Math.max(0.35, widthScale))

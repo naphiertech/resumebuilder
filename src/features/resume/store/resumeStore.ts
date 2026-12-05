@@ -2,13 +2,16 @@ import { create } from 'zustand';
 import { 
   ResumeData, 
   SectionId,
+  TemplateId,
   DEFAULT_SECTION_ORDER,
+  PROFESSIONAL_STANDARD_SECTION_ORDER,
   PersonalInfo, 
   EducationEntry, 
   WorkExperienceEntry, 
   ProjectEntry, 
   ActivityEntry, 
   AdditionalInfo,
+  CharacterReferenceEntry,
   CustomSection,
   CustomFieldDefinition,
   CustomSectionEntry
@@ -16,9 +19,17 @@ import {
 import { initialResume } from '../data/initialResume';
 import { emptyResume } from '../data/emptyResume';
 import { generateId } from '../utils/idGenerator';
+import { PaperSizeId, isValidPaperSizeId } from '../utils/paperSize';
 
 const STORAGE_KEY = 'visual_resume_builder_data_v2';
 const THEME_STORAGE_KEY = 'resume_builder_theme';
+const TEMPLATE_STORAGE_KEY = 'resume_builder_template_v1';
+const PAPER_SIZE_STORAGE_KEY = 'resume_builder_paper_size_v1';
+
+const VALID_TEMPLATE_IDS = new Set<TemplateId>(['developer', 'professional-standard']);
+
+export const isValidTemplateId = (id: unknown): id is TemplateId =>
+  typeof id === 'string' && VALID_TEMPLATE_IDS.has(id as TemplateId);
 
 interface HistoryState {
   past: ResumeData[];
@@ -36,6 +47,8 @@ interface ResumeStoreState {
   canRedo: boolean;
   
   // UI States
+  activeTemplateId: TemplateId;
+  paperSize: PaperSizeId;
   zoomLevel: number;
   focusMode: boolean;
   theme: 'light' | 'dark';
@@ -48,6 +61,8 @@ interface ResumeStoreState {
   recordHistory: () => void;
   
   // Document Actions
+  setActiveTemplate: (templateId: TemplateId) => void;
+  setPaperSize: (paperSize: PaperSizeId) => void;
   resetToSample: () => void;
   clearAll: () => void;
   loadResume: (data: ResumeData) => void;
@@ -57,7 +72,7 @@ interface ResumeStoreState {
   setSectionOrder: (order: SectionId[]) => void;
   
   // Section Specific Actions
-  setPersonalInfo: (info: Partial<PersonalInfo>) => void;
+  setPersonalInfo: (info: Partial<PersonalInfo>, immediateHistory?: boolean) => void;
   
   // Education
   addEducation: (entry?: Partial<EducationEntry>) => void;
@@ -93,6 +108,14 @@ interface ResumeStoreState {
   
   // Additional
   setAdditional: (info: Partial<AdditionalInfo>) => void;
+
+  // Character References
+  addCharacterReference: (entry?: Partial<CharacterReferenceEntry>) => void;
+  updateCharacterReference: (id: string, entry: Partial<CharacterReferenceEntry>) => void;
+  deleteCharacterReference: (id: string) => void;
+  duplicateCharacterReference: (id: string) => void;
+  reorderCharacterReferences: (startIndex: number, endIndex: number) => void;
+  clearCharacterReferences: () => void;
   
   // Universal Custom Section Actions
   addCustomSection: (data: { title: string; fields: CustomFieldDefinition[]; defaultEntry?: Record<string, string | string[]> }) => string;
@@ -114,7 +137,7 @@ interface ResumeStoreState {
   setExportModalOpen: (open: boolean) => void;
   importModalOpen: boolean;
   setImportModalOpen: (open: boolean) => void;
-  importResume: (data: ResumeData) => void;
+  importResume: (data: ResumeData, templateId?: string, paperSize?: string) => void;
 }
 
 // Load initial state from local storage or fallback
@@ -139,6 +162,34 @@ const getInitialResumeData = (): ResumeData => {
     console.error('Failed to load resume from localStorage:', e);
   }
   return initialResume;
+};
+
+const getInitialTemplateId = (): TemplateId => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = localStorage.getItem(TEMPLATE_STORAGE_KEY);
+      if (isValidTemplateId(saved)) {
+        return saved;
+      }
+    }
+  } catch (e) {
+    // fallback
+  }
+  return 'developer';
+};
+
+const getInitialPaperSize = (): PaperSizeId => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = localStorage.getItem(PAPER_SIZE_STORAGE_KEY);
+      if (isValidPaperSizeId(saved)) {
+        return saved;
+      }
+    }
+  } catch (e) {
+    // fallback
+  }
+  return 'a4';
 };
 
 const getInitialTheme = (): 'light' | 'dark' => {
@@ -175,8 +226,75 @@ const persistToStorage = (data: ResumeData) => {
   }, 300);
 };
 
+const persistTemplateToStorage = (templateId: TemplateId) => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(TEMPLATE_STORAGE_KEY, templateId);
+    }
+  } catch (e) {
+    console.error('Failed to save template selection to localStorage', e);
+  }
+};
+
+const persistPaperSizeToStorage = (paperSize: PaperSizeId) => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(PAPER_SIZE_STORAGE_KEY, paperSize);
+    }
+  } catch (e) {
+    console.error('Failed to save paper size to localStorage', e);
+  }
+};
+
+const ensureProfessionalStandardSections = (data: ResumeData): ResumeData => {
+  const currentOrder = data.sectionOrder || [...DEFAULT_SECTION_ORDER];
+  const hasReferencesSection = currentOrder.includes('characterReferences');
+  const existingRefs = data.characterReferences;
+
+  if (hasReferencesSection && Array.isArray(existingRefs)) {
+    return data;
+  }
+
+  const nextOrder = hasReferencesSection
+    ? currentOrder
+    : [...currentOrder, 'characterReferences'];
+
+  let nextRefs: CharacterReferenceEntry[];
+  if (Array.isArray(existingRefs) && existingRefs.length > 0) {
+    nextRefs = existingRefs;
+  } else if (!hasReferencesSection) {
+    // First-time switch on an existing resume without pre-seeded references:
+    // add one blank entry card ready to fill.
+    nextRefs = [
+      {
+        id: generateId('ref'),
+        fullName: '',
+        position: '',
+        company: '',
+        phone: '',
+        email: '',
+        relationship: '',
+      },
+    ];
+  } else {
+    nextRefs = [];
+  }
+
+  return {
+    ...data,
+    sectionOrder: nextOrder,
+    characterReferences: nextRefs,
+  };
+};
+
 export const useResumeStore = create<ResumeStoreState>((set, get) => {
-  const initialData = getInitialResumeData();
+  const rawInitialData = getInitialResumeData();
+  const initialTemplateId = getInitialTemplateId();
+  const initialPaperSize = getInitialPaperSize();
+  const initialData =
+    initialTemplateId === 'professional-standard'
+      ? ensureProfessionalStandardSections(rawInitialData)
+      : rawInitialData;
   const initialTheme = getInitialTheme();
 
   const helperWithHistory = (
@@ -241,6 +359,8 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     isSaved: true,
     canUndo: false,
     canRedo: false,
+    activeTemplateId: initialTemplateId,
+    paperSize: initialPaperSize,
     zoomLevel: 1,
     focusMode: false,
     theme: initialTheme,
@@ -248,8 +368,47 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     exportModalOpen: false,
     importModalOpen: false,
 
-    importResume: (data: ResumeData) => {
-      helperWithHistory(() => JSON.parse(JSON.stringify(data)), true);
+    setActiveTemplate: (templateId: TemplateId) => {
+      persistTemplateToStorage(templateId);
+      const current = get().resumeData;
+      if (templateId === 'professional-standard') {
+        const nextData = ensureProfessionalStandardSections(current);
+        if (nextData !== current) {
+          persistToStorage(nextData);
+          set({ activeTemplateId: templateId, resumeData: nextData });
+          return;
+        }
+      }
+      set({ activeTemplateId: templateId });
+    },
+
+    setPaperSize: (paperSize: PaperSizeId) => {
+      persistPaperSizeToStorage(paperSize);
+      set({ paperSize });
+    },
+
+    importResume: (data: ResumeData, templateId?: string, paperSize?: string) => {
+      const resolvedTemplate: TemplateId | undefined = isValidTemplateId(templateId)
+        ? templateId
+        : undefined;
+      const resolvedPaperSize: PaperSizeId | undefined = isValidPaperSizeId(paperSize)
+        ? paperSize
+        : undefined;
+      const cloned: ResumeData = JSON.parse(JSON.stringify(data));
+      const finalData =
+        (resolvedTemplate || get().activeTemplateId) === 'professional-standard'
+          ? ensureProfessionalStandardSections(cloned)
+          : cloned;
+
+      if (resolvedTemplate) {
+        persistTemplateToStorage(resolvedTemplate);
+        set({ activeTemplateId: resolvedTemplate });
+      }
+      if (resolvedPaperSize) {
+        persistPaperSizeToStorage(resolvedPaperSize);
+        set({ paperSize: resolvedPaperSize });
+      }
+      helperWithHistory(() => finalData, true);
     },
 
     setImportModalOpen: (open: boolean) => {
@@ -321,11 +480,25 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     resetToSample: () => {
-      helperWithHistory(() => JSON.parse(JSON.stringify(initialResume)), true);
+      const isPro = get().activeTemplateId === 'professional-standard';
+      helperWithHistory(() => {
+        const sample: ResumeData = JSON.parse(JSON.stringify(initialResume));
+        if (isPro) {
+          sample.sectionOrder = [...PROFESSIONAL_STANDARD_SECTION_ORDER];
+        }
+        return sample;
+      }, true);
     },
 
     clearAll: () => {
-      helperWithHistory(() => JSON.parse(JSON.stringify(emptyResume)), true);
+      const isPro = get().activeTemplateId === 'professional-standard';
+      helperWithHistory(() => {
+        const blank: ResumeData = JSON.parse(JSON.stringify(emptyResume));
+        if (isPro) {
+          blank.sectionOrder = [...PROFESSIONAL_STANDARD_SECTION_ORDER];
+        }
+        return blank;
+      }, true);
     },
 
     loadResume: (data: ResumeData) => {
@@ -354,14 +527,14 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     // Personal Info
-    setPersonalInfo: (info: Partial<PersonalInfo>) => {
+    setPersonalInfo: (info: Partial<PersonalInfo>, immediateHistory = false) => {
       helperWithHistory((prev) => ({
         ...prev,
         personalInfo: {
           ...prev.personalInfo,
           ...info,
         },
-      }));
+      }), immediateHistory);
     },
 
     // Education
@@ -623,6 +796,70 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
           ...info,
         },
       }));
+    },
+
+    // Character References
+    addCharacterReference: (entry) => {
+      const newEntry: CharacterReferenceEntry = {
+        id: generateId('ref'),
+        fullName: '',
+        position: '',
+        company: '',
+        phone: '',
+        email: '',
+        relationship: '',
+        ...entry,
+      };
+      helperWithHistory((prev) => ({
+        ...prev,
+        characterReferences: [...(prev.characterReferences || []), newEntry],
+      }), true);
+    },
+
+    updateCharacterReference: (id, entry) => {
+      helperWithHistory((prev) => ({
+        ...prev,
+        characterReferences: (prev.characterReferences || []).map((item) =>
+          item.id === id ? { ...item, ...entry } : item
+        ),
+      }));
+    },
+
+    deleteCharacterReference: (id) => {
+      helperWithHistory((prev) => ({
+        ...prev,
+        characterReferences: (prev.characterReferences || []).filter((item) => item.id !== id),
+      }), true);
+    },
+
+    duplicateCharacterReference: (id) => {
+      helperWithHistory((prev) => {
+        const list = prev.characterReferences || [];
+        const index = list.findIndex((item) => item.id === id);
+        if (index === -1) return prev;
+        const item = list[index];
+        const duplicated: CharacterReferenceEntry = {
+          ...item,
+          id: generateId('ref'),
+          fullName: item.fullName ? `${item.fullName} (Copy)` : '',
+        };
+        const next = [...list];
+        next.splice(index + 1, 0, duplicated);
+        return { ...prev, characterReferences: next };
+      }, true);
+    },
+
+    reorderCharacterReferences: (startIndex, endIndex) => {
+      helperWithHistory((prev) => {
+        const next = [...(prev.characterReferences || [])];
+        const [removed] = next.splice(startIndex, 1);
+        next.splice(endIndex, 0, removed);
+        return { ...prev, characterReferences: next };
+      }, true);
+    },
+
+    clearCharacterReferences: () => {
+      helperWithHistory((prev) => ({ ...prev, characterReferences: [] }), true);
     },
 
     // ==========================================

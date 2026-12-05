@@ -40,6 +40,12 @@ export function migrateResumeSnapshot(raw: any): ResumeSnapshot {
         email: raw.resume?.personalInfo?.email || '',
         linkedin: raw.resume?.personalInfo?.linkedin || '',
         github: raw.resume?.personalInfo?.github || '',
+        ...(typeof raw.resume?.personalInfo?.photoDataUrl === 'string'
+          ? { photoDataUrl: raw.resume.personalInfo.photoDataUrl }
+          : {}),
+        ...(Array.isArray(raw.resume?.personalInfo?.headerBullets)
+          ? { headerBullets: raw.resume.personalInfo.headerBullets }
+          : {}),
       },
       education: Array.isArray(raw.resume?.education) ? raw.resume.education : [],
       workExperience: Array.isArray(raw.resume?.workExperience) ? raw.resume.workExperience : [],
@@ -50,6 +56,9 @@ export function migrateResumeSnapshot(raw: any): ResumeSnapshot {
         certifications: raw.resume?.additional?.certifications || '',
         languages: raw.resume?.additional?.languages || '',
       },
+      ...(Array.isArray(raw.resume?.characterReferences)
+        ? { characterReferences: raw.resume.characterReferences }
+        : {}),
       customSections: raw.resume?.customSections || {},
     },
     appearanceSettings: raw.appearanceSettings || { theme: 'light' },

@@ -166,6 +166,15 @@ export const TEMPLATES_DATA = [
     style: 'Classic Academic / Tech ATS',
   },
   {
+    id: 'professional-standard',
+    name: 'Professional Standard',
+    tag: 'Available Now',
+    description: 'Identical Garamond precision enhanced with a 2×2 applicant photo header and Character References.',
+    active: true,
+    font: 'EB Garamond / Times',
+    style: 'Formal 2×2 Photo + References',
+  },
+  {
     id: 'minimal-modern',
     name: 'Modern Sans',
     tag: 'Coming Soon',
@@ -173,15 +182,6 @@ export const TEMPLATES_DATA = [
     active: false,
     font: 'Geist / Inter',
     style: 'Modern Minimalist',
-  },
-  {
-    id: 'executive',
-    name: 'Executive Classic',
-    tag: 'Coming Soon',
-    description: 'A formal multi-column format designed for senior leadership, management, and advisory roles.',
-    active: false,
-    font: 'Merriweather / Serif',
-    style: 'Executive Management',
   },
 ];
 

@@ -1,9 +1,10 @@
 import React from 'react';
 import { TEMPLATES_DATA } from '../data/landingContent';
 import { LearnMoreChevron } from '../../components/ui/MotionPrimitives';
+import { TemplateId } from '../../features/resume/types/resume';
 
 interface TemplatesShowcaseProps {
-  onOpenEditor: () => void;
+  onOpenEditor: (templateId?: TemplateId) => void;
 }
 
 export const TemplatesShowcase: React.FC<TemplatesShowcaseProps> = ({ onOpenEditor }) => {
@@ -69,10 +70,10 @@ export const TemplatesShowcase: React.FC<TemplatesShowcaseProps> = ({ onOpenEdit
                 {tmpl.active ? (
                   <button
                     type="button"
-                    onClick={onOpenEditor}
+                    onClick={() => onOpenEditor(tmpl.id as TemplateId)}
                     className="t-learn w-full flex items-center justify-center gap-1.5 py-2.5 px-4 rounded-xl bg-orange-600 hover:bg-orange-500 text-white text-xs font-semibold shadow-sm transition-[background-color,transform] duration-150 active:scale-[0.98]"
                   >
-                    <span>Use Developer Template</span>
+                    <span>Use {tmpl.name}</span>
                     <LearnMoreChevron />
                   </button>
                 ) : (

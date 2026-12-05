@@ -1,13 +1,16 @@
 import { CustomSection } from './customSection';
 export * from './customSection';
 
+export type TemplateId = 'developer' | 'professional-standard';
+
 export type BuiltInSectionId = 
   | 'personal' 
   | 'education' 
   | 'workExperience' 
   | 'projects' 
   | 'activities' 
-  | 'additional';
+  | 'additional'
+  | 'characterReferences';
 
 export type SectionId = BuiltInSectionId | string;
 
@@ -18,6 +21,8 @@ export interface PersonalInfo {
   email: string;
   linkedin: string;
   github: string;
+  photoDataUrl?: string;
+  headerBullets?: string[];
 }
 
 export interface EducationEntry {
@@ -70,6 +75,16 @@ export interface AdditionalInfo {
   languages: string;
 }
 
+export interface CharacterReferenceEntry {
+  id: string;
+  fullName: string;
+  position: string;
+  company: string;
+  phone: string;
+  email: string;
+  relationship?: string;
+}
+
 export interface ResumeData {
   sectionOrder: SectionId[];
   personalInfo: PersonalInfo;
@@ -78,6 +93,7 @@ export interface ResumeData {
   projects: ProjectEntry[];
   activities: ActivityEntry[];
   additional: AdditionalInfo;
+  characterReferences?: CharacterReferenceEntry[];
   customSections: Record<string, CustomSection>;
 }
 
@@ -90,4 +106,9 @@ export const DEFAULT_SECTION_ORDER: SectionId[] = [
   'projects',
   'activities',
   'additional',
+];
+
+export const PROFESSIONAL_STANDARD_SECTION_ORDER: SectionId[] = [
+  ...DEFAULT_SECTION_ORDER,
+  'characterReferences',
 ];

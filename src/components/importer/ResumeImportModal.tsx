@@ -89,7 +89,13 @@ export const ResumeImportModal: React.FC<ResumeImportModalProps> = ({
   const handleConfirmImport = (finalData?: ResumeData) => {
     const dataToImport = finalData || parseResult?.resumeData;
     if (dataToImport) {
-      importResume(dataToImport);
+      const restoredTemplateId = parseResult?.isApplicationRestore
+        ? parseResult.snapshotMetadata?.templateName
+        : undefined;
+      const restoredPaperSize = parseResult?.isApplicationRestore
+        ? parseResult.snapshotMetadata?.paperSize
+        : undefined;
+      importResume(dataToImport, restoredTemplateId, restoredPaperSize);
       onClose();
       onSuccess?.();
     }

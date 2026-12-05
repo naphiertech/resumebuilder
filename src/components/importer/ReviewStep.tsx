@@ -13,10 +13,19 @@ import {
   Check,
   FileText,
   Layers,
+  Users,
   ShieldCheck
 } from 'lucide-react';
 import { ImportParseResult, NeedsReviewItem } from '../../features/importer/types';
-import { ResumeData, EducationEntry, WorkExperienceEntry, ProjectEntry, ActivityEntry } from '../../features/resume/types/resume';
+import {
+  ResumeData,
+  EducationEntry,
+  WorkExperienceEntry,
+  ProjectEntry,
+  ActivityEntry,
+  CharacterReferenceEntry,
+} from '../../features/resume/types/resume';
+import { getTemplate } from '../../templates/registry';
 import { Button } from '../ui/Button';
 
 interface ReviewStepProps {
@@ -328,6 +337,53 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
       );
     }
 
+    // 5b. Character References
+    if (sectionId === 'characterReferences') {
+      const refs = stagedResumeData.characterReferences || [];
+      const isExpanded = !!expandedSections.characterReferences;
+      return (
+        <div key="sec-characterReferences" className="border border-gray-200 dark:border-gray-700 rounded-xl overflow-hidden bg-background">
+          <button
+            type="button"
+            onClick={() => toggleSection('characterReferences')}
+            className="w-full flex items-center justify-between p-3 text-left hover:bg-gray-50 dark:hover:bg-gray-800/40 transition-colors"
+          >
+            <div className="flex items-center gap-2">
+              <span className="text-[11px] font-mono text-gray-400">0{index + 1}</span>
+              <Users className="w-4 h-4 text-orange-600" />
+              <span className="text-xs font-bold text-ink uppercase">Character References</span>
+              <span className="text-[10px] font-mono text-green-600 bg-green-50 dark:bg-green-950/50 px-1.5 py-0.2 rounded font-semibold">
+                ✓ High confidence
+              </span>
+            </div>
+            <div className="flex items-center gap-2">
+              <span className="text-[10px] font-mono px-1.5 py-0.5 rounded bg-gray-100 dark:bg-gray-800 text-gray-500">
+                {refs.length} {refs.length === 1 ? 'reference' : 'references'}
+              </span>
+              {isExpanded ? (
+                <ChevronDown className="w-3.5 h-3.5 text-gray-400" />
+              ) : (
+                <ChevronRight className="w-3.5 h-3.5 text-gray-400" />
+              )}
+            </div>
+          </button>
+
+          {isExpanded && (
+            <div className="p-3 pt-0 border-t border-gray-100 dark:border-gray-800 space-y-2 bg-gray-50/50 dark:bg-gray-900/20 text-xs">
+              {refs.map((ref: CharacterReferenceEntry) => (
+                <div key={ref.id} className="p-2 rounded-lg bg-background border border-gray-200/70">
+                  <p className="font-semibold text-ink">{ref.fullName}</p>
+                  <p className="text-[11px] text-gray-500">
+                    {[ref.position, ref.company].filter(Boolean).join(', ')}
+                  </p>
+                </div>
+              ))}
+            </div>
+          )}
+        </div>
+      );
+    }
+
     // 6. Custom Section (Technical Skills, Certifications, Achievements, Publications, etc.)
     const custom = stagedResumeData.customSections?.[sectionId];
     if (custom) {
@@ -428,7 +484,12 @@ export const ReviewStep: React.FC<ReviewStepProps> = ({
             Original structured resume data, custom sections, exact dates, and section sequence were recovered directly. Integrity verified with SHA-256.
           </p>
           <div className="flex flex-wrap items-center gap-3 pt-1 border-t border-green-200/60 dark:border-green-900 text-[11px] font-mono text-green-700 dark:text-green-400">
-            <span>Template: {parseResult.snapshotMetadata?.templateName ? parseResult.snapshotMetadata.templateName.toUpperCase() : 'DEVELOPER STANDARD'}</span>
+            <span>
+              Template:{' '}
+              {parseResult.snapshotMetadata?.templateName
+                ? getTemplate(parseResult.snapshotMetadata.templateName).name.toUpperCase()
+                : 'DEVELOPER STANDARD'}
+            </span>
             <span>•</span>
             <span>{stagedResumeData.sectionOrder.length} Sections</span>
             <span>•</span>

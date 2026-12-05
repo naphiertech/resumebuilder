@@ -9,6 +9,12 @@ export const initialResume: ResumeData = {
     email: 'damian.mercer.dev@example.org',
     linkedin: 'https://linkedin.com/in/damianmercer',
     github: 'https://github.com/damianmercer',
+    headerBullets: [
+      'Distributed Systems & Microservices',
+      'Full-Stack TypeScript & React',
+      'Cloud Infrastructure & CI/CD',
+      'Automated Testing & Telemetry',
+    ],
   },
   education: [
     {
@@ -113,5 +119,25 @@ export const initialResume: ResumeData = {
     certifications: 'HashiCorp Certified Terraform Associate; Linux Foundation – Certified Node.js Application Developer',
     languages: 'English (fluent), Spanish (conversational)',
   },
+  characterReferences: [
+    {
+      id: 'ref-1',
+      fullName: 'ENGR. MARCUS T. REYES',
+      position: 'VP of Engineering',
+      company: 'CyberPulse Networks',
+      phone: '+1 (555) 412-8890',
+      email: 'm.reyes@cyberpulse.example.org',
+      relationship: 'Direct Supervisor',
+    },
+    {
+      id: 'ref-2',
+      fullName: 'DR. ELENA V. CASTRO',
+      position: 'Dean, College of Computing',
+      company: 'Valiant Institute of Technology',
+      phone: '+1 (555) 791-3342',
+      email: 'elena.castro@valiant.example.edu',
+      relationship: 'Academic Adviser',
+    },
+  ],
   customSections: {},
 };

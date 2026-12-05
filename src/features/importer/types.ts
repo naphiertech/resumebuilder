@@ -245,6 +245,7 @@ export interface ResumeDocumentValidationResult {
 
 export interface SnapshotImportMetadata {
   templateName: string;
+  paperSize?: string;
   exportedAt: string;
   sectionCount: number;
   hasIntegrityVerified: boolean;

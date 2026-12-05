@@ -43,6 +43,12 @@ export async function createResumeSnapshot(
         email: resumeData.personalInfo.email || '',
         linkedin: resumeData.personalInfo.linkedin || '',
         github: resumeData.personalInfo.github || '',
+        ...(resumeData.personalInfo.photoDataUrl !== undefined
+          ? { photoDataUrl: resumeData.personalInfo.photoDataUrl }
+          : {}),
+        ...(Array.isArray(resumeData.personalInfo.headerBullets)
+          ? { headerBullets: [...resumeData.personalInfo.headerBullets] }
+          : {}),
       },
       education: (resumeData.education || []).map((e) => ({ ...e })),
       workExperience: (resumeData.workExperience || []).map((w) => ({
@@ -62,6 +68,9 @@ export async function createResumeSnapshot(
         certifications: resumeData.additional?.certifications || '',
         languages: resumeData.additional?.languages || '',
       },
+      ...(Array.isArray(resumeData.characterReferences)
+        ? { characterReferences: resumeData.characterReferences.map((r) => ({ ...r })) }
+        : {}),
       customSections: JSON.parse(JSON.stringify(resumeData.customSections || {})),
     },
     appearanceSettings: {
@@ -106,6 +115,12 @@ export function createResumeSnapshotSync(
         email: resumeData.personalInfo.email || '',
         linkedin: resumeData.personalInfo.linkedin || '',
         github: resumeData.personalInfo.github || '',
+        ...(resumeData.personalInfo.photoDataUrl !== undefined
+          ? { photoDataUrl: resumeData.personalInfo.photoDataUrl }
+          : {}),
+        ...(Array.isArray(resumeData.personalInfo.headerBullets)
+          ? { headerBullets: [...resumeData.personalInfo.headerBullets] }
+          : {}),
       },
       education: (resumeData.education || []).map((e) => ({ ...e })),
       workExperience: (resumeData.workExperience || []).map((w) => ({
@@ -125,6 +140,9 @@ export function createResumeSnapshotSync(
         certifications: resumeData.additional?.certifications || '',
         languages: resumeData.additional?.languages || '',
       },
+      ...(Array.isArray(resumeData.characterReferences)
+        ? { characterReferences: resumeData.characterReferences.map((r) => ({ ...r })) }
+        : {}),
       customSections: JSON.parse(JSON.stringify(resumeData.customSections || {})),
     },
     appearanceSettings: {
@@ -158,6 +176,12 @@ export function restoreResumeSnapshot(snapshot: ResumeSnapshot): RestoredResumeR
       email: snapshot.resume?.personalInfo?.email || '',
       linkedin: snapshot.resume?.personalInfo?.linkedin || '',
       github: snapshot.resume?.personalInfo?.github || '',
+      ...(snapshot.resume?.personalInfo?.photoDataUrl !== undefined
+        ? { photoDataUrl: snapshot.resume.personalInfo.photoDataUrl }
+        : {}),
+      ...(Array.isArray(snapshot.resume?.personalInfo?.headerBullets)
+        ? { headerBullets: [...snapshot.resume.personalInfo.headerBullets] }
+        : {}),
     },
     education: (snapshot.resume?.education || []).map((e) => ({ ...e })),
     workExperience: (snapshot.resume?.workExperience || []).map((w) => ({
@@ -177,6 +201,9 @@ export function restoreResumeSnapshot(snapshot: ResumeSnapshot): RestoredResumeR
       certifications: snapshot.resume?.additional?.certifications || '',
       languages: snapshot.resume?.additional?.languages || '',
     },
+    ...(Array.isArray(snapshot.resume?.characterReferences)
+      ? { characterReferences: snapshot.resume.characterReferences.map((r) => ({ ...r })) }
+      : {}),
     customSections: JSON.parse(JSON.stringify(snapshot.resume?.customSections || {})),
   };
 

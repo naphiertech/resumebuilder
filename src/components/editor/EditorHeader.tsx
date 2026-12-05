@@ -12,11 +12,15 @@ import {
   FileText,
   MoreVertical,
   ChevronLeft,
+  ChevronDown,
+  LayoutTemplate,
+  Check,
   UploadCloud,
   Sparkles
 } from 'lucide-react';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { useJobMatchStore } from '../../features/jobMatch/store/jobMatchStore';
+import { TEMPLATE_LIST, getTemplate } from '../../templates/registry';
 import { Button } from '../ui/Button';
 import { usePresence } from '../ui/usePresence';
 import { TextStateSwap } from '../ui/MotionPrimitives';
@@ -34,6 +38,8 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
     resetToSample,
     clearAll,
     isSaved,
+    activeTemplateId,
+    setActiveTemplate,
     theme,
     toggleTheme,
     focusMode,
@@ -42,6 +48,15 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
     setImportModalOpen,
   } = useResumeStore();
 
+  const activeTemplate = getTemplate(activeTemplateId);
+
+  const [isTemplateMenuOpen, setIsTemplateMenuOpen] = useState(false);
+  const { isMounted: isTemplateMenuMounted, stateClassName: templateMenuStateClass } = usePresence(
+    isTemplateMenuOpen,
+    150
+  );
+  const templateMenuRef = useRef<HTMLDivElement>(null);
+
   const [isMoreMenuOpen, setIsMoreMenuOpen] = useState(false);
   const { isMounted: isMoreMenuMounted, stateClassName: moreMenuStateClass } = usePresence(
     isMoreMenuOpen,
@@ -49,18 +64,21 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
   );
   const moreMenuRef = useRef<HTMLDivElement>(null);
 
-  // Close more menu on click outside
+  // Close dropdown menus on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (moreMenuRef.current && !moreMenuRef.current.contains(e.target as Node)) {
         setIsMoreMenuOpen(false);
       }
+      if (templateMenuRef.current && !templateMenuRef.current.contains(e.target as Node)) {
+        setIsTemplateMenuOpen(false);
+      }
     };
-    if (isMoreMenuOpen) {
+    if (isMoreMenuOpen || isTemplateMenuOpen) {
       document.addEventListener('mousedown', handleClickOutside);
     }
     return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [isMoreMenuOpen]);
+  }, [isMoreMenuOpen, isTemplateMenuOpen]);
 
   // Keyboard shortcut listener for Ctrl+Z, Ctrl+Y, Ctrl+Shift+Z, Escape
   useEffect(() => {
@@ -81,12 +99,13 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
       } else if (e.key === 'Escape') {
         if (focusMode) toggleFocusMode(false);
         if (isMoreMenuOpen) setIsMoreMenuOpen(false);
+        if (isTemplateMenuOpen) setIsTemplateMenuOpen(false);
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [canUndo, canRedo, undo, redo, focusMode, toggleFocusMode, isMoreMenuOpen]);
+  }, [canUndo, canRedo, undo, redo, focusMode, toggleFocusMode, isMoreMenuOpen, isTemplateMenuOpen]);
 
   return (
     <header className="h-13 sm:h-14 border-b border-gray-200 bg-background/95 backdrop-blur px-2.5 sm:px-4 flex items-center justify-between gap-1.5 sm:gap-3 sticky top-0 z-30 select-none pt-safe">
@@ -126,6 +145,75 @@ export const EditorHeader: React.FC<EditorHeaderProps> = ({ onNavigateHome }) =>
             text={isSaved ? 'Auto-Saved' : 'Saving...'}
             className="truncate hidden xs:inline"
           />
+        </div>
+
+        {/* Resume Format Switcher */}
+        <div className="relative ml-0.5 sm:ml-1" ref={templateMenuRef}>
+          <button
+            type="button"
+            onClick={() => setIsTemplateMenuOpen((prev) => !prev)}
+            aria-haspopup="menu"
+            aria-expanded={isTemplateMenuOpen}
+            title={`Resume Format: ${activeTemplate.name}`}
+            className="h-7 px-2 rounded-lg border border-gray-200 dark:border-gray-700 bg-gray-50/80 dark:bg-gray-800/60 hover:border-gray-300 dark:hover:border-gray-600 text-[11px] font-mono text-ink flex items-center gap-1.5 transition-colors active:scale-[0.98]"
+          >
+            <LayoutTemplate className="w-3.5 h-3.5 text-orange-600 shrink-0" />
+            <span className="truncate max-w-[84px] sm:max-w-[140px]">{activeTemplate.shortName}</span>
+            <ChevronDown className="w-3 h-3 text-gray-400 shrink-0" />
+          </button>
+
+          {isTemplateMenuMounted ? (
+            <div
+              role="menu"
+              data-origin="top-left"
+              className={`t-dropdown ${templateMenuStateClass} absolute left-0 top-full mt-1.5 w-72 bg-background border border-gray-200 rounded-xl shadow-bryl-card p-1.5 z-50 space-y-1`}
+            >
+              <div className="px-2 py-1">
+                <span className="micro-label block">Resume Format</span>
+              </div>
+              {TEMPLATE_LIST.map((tmpl) => {
+                const isSelected = tmpl.id === activeTemplateId;
+                return (
+                  <button
+                    key={tmpl.id}
+                    type="button"
+                    role="menuitemradio"
+                    aria-checked={isSelected}
+                    onClick={() => {
+                      setActiveTemplate(tmpl.id);
+                      setIsTemplateMenuOpen(false);
+                    }}
+                    className={`w-full text-left p-2 rounded-lg border transition-colors flex items-start gap-2.5 ${
+                      isSelected
+                        ? 'border-orange-500/60 bg-orange-50/50 dark:bg-orange-950/25'
+                        : 'border-transparent hover:bg-gray-100/80 dark:hover:bg-gray-800/60'
+                    }`}
+                  >
+                    <div className="mt-0.5 w-4 h-4 rounded-full flex items-center justify-center shrink-0">
+                      {isSelected ? (
+                        <Check className="w-3.5 h-3.5 text-orange-600" />
+                      ) : (
+                        <span className="w-2 h-2 rounded-full bg-gray-300 dark:bg-gray-600" />
+                      )}
+                    </div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center justify-between gap-1">
+                        <span className="text-xs font-semibold text-ink">{tmpl.name}</span>
+                        {tmpl.id === 'professional-standard' ? (
+                          <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-orange-100 dark:bg-orange-950/50 text-orange-700 dark:text-orange-300 font-semibold">
+                            2×2 + Refs
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="text-[11px] text-gray-500 mt-0.5 leading-snug">
+                        {tmpl.description}
+                      </p>
+                    </div>
+                  </button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       </div>
 

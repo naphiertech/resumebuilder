@@ -19,5 +19,6 @@ export const emptyResume: ResumeData = {
     certifications: '',
     languages: '',
   },
+  characterReferences: [],
   customSections: {},
 };

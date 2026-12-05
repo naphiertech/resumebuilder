@@ -223,6 +223,14 @@ export async function parseResumeDocument(
             itemCount: custom?.entries?.length || 0,
           };
         }
+        if (secId === 'characterReferences') {
+          return {
+            id: secId,
+            title: 'CHARACTER REFERENCES',
+            type: 'references',
+            itemCount: restored.resumeData.characterReferences?.length || 0,
+          };
+        }
         return {
           id: secId,
           title: secId.toUpperCase(),
@@ -272,6 +280,10 @@ export async function parseResumeDocument(
       isApplicationRestore: true,
       snapshotMetadata: {
         templateName: restored.templateId,
+        paperSize:
+          typeof snapshot.template?.settings?.paperSize === 'string'
+            ? snapshot.template.settings.paperSize
+            : undefined,
         exportedAt: snapshot.exportedAt,
         sectionCount: restored.resumeData.sectionOrder.length,
         hasIntegrityVerified: true,

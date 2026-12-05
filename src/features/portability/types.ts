@@ -33,6 +33,7 @@ export interface ResumeSnapshot {
     projects: ResumeData['projects'];
     activities: ResumeData['activities'];
     additional: ResumeData['additional'];
+    characterReferences?: ResumeData['characterReferences'];
     customSections: Record<string, CustomSection>;
   };
   appearanceSettings?: SnapshotAppearanceSettings;

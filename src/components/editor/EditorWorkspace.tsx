@@ -25,6 +25,7 @@ import { WorkExperienceSection } from './sections/WorkExperienceSection';
 import { ProjectsSection } from './sections/ProjectsSection';
 import { ActivitiesSection } from './sections/ActivitiesSection';
 import { AdditionalSection } from './sections/AdditionalSection';
+import { CharacterReferencesSection } from './sections/CharacterReferencesSection';
 import { CustomSectionAccordion } from './custom/CustomSectionAccordion';
 import { AddSectionModal } from './custom/AddSectionModal';
 import { Button } from '../ui/Button';
@@ -46,6 +47,8 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
     addWorkExperience,
     addProject,
     addActivity,
+    addCharacterReference,
+    clearCharacterReferences,
   } = useResumeStore();
 
   const {
@@ -165,6 +168,23 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
           </SectionAccordion>
         );
 
+      case 'characterReferences':
+        return (
+          <SectionAccordion
+            id="character-references"
+            numberPrefix={numberPrefix}
+            title="Character References"
+            itemCount={(resumeData.characterReferences || []).length}
+            isOpenDefault={true}
+            onAddItem={() => addCharacterReference()}
+            onClearSection={clearCharacterReferences}
+            dragHandleProps={{ attributes, listeners }}
+            isDragging={isDragging}
+          >
+            <CharacterReferencesSection />
+          </SectionAccordion>
+        );
+
       default:
         return null;
     }
@@ -179,12 +199,20 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
 
 export const EditorWorkspace: React.FC = () => {
   const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
-  const { resumeData, reorderSections, addCustomSection } = useResumeStore();
+  const resumeData = useResumeStore((state) => state.resumeData);
+  const activeTemplateId = useResumeStore((state) => state.activeTemplateId);
+  const reorderSections = useResumeStore((state) => state.reorderSections);
+  const addCustomSection = useResumeStore((state) => state.addCustomSection);
   const rawSectionOrder = resumeData.sectionOrder || DEFAULT_SECTION_ORDER;
 
-  // Filter body sections for dragging (Personal Information is fixed at position 01)
-  const bodySections = rawSectionOrder.filter(
+  // All non-personal sections in store order (used to compute store indices safely)
+  const allBodySections = rawSectionOrder.filter(
     (id): id is Exclude<SectionId, 'personal'> => id !== 'personal'
+  );
+
+  // Filter body sections visible in the current format (Developer keeps Character References hidden)
+  const bodySections = allBodySections.filter(
+    (id) => activeTemplateId === 'professional-standard' || id !== 'characterReferences'
   );
 
   const sensors = useSensors(
@@ -210,8 +238,8 @@ export const EditorWorkspace: React.FC = () => {
       const activeSectionId = active.id.toString().replace('section-', '') as Exclude<SectionId, 'personal'>;
       const overSectionId = over.id.toString().replace('section-', '') as Exclude<SectionId, 'personal'>;
 
-      const oldIndex = bodySections.indexOf(activeSectionId);
-      const newIndex = bodySections.indexOf(overSectionId);
+      const oldIndex = allBodySections.indexOf(activeSectionId);
+      const newIndex = allBodySections.indexOf(overSectionId);
 
       if (oldIndex !== -1 && newIndex !== -1) {
         reorderSections(oldIndex, newIndex);

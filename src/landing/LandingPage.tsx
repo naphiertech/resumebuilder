@@ -14,9 +14,10 @@ import { FAQ } from './components/FAQ';
 import { FinalCTA } from './components/FinalCTA';
 import { Footer } from './components/Footer';
 import { useResumeStore } from '../features/resume/store/resumeStore';
+import { TemplateId } from '../features/resume/types/resume';
 
 interface LandingPageProps {
-  onOpenEditor: () => void;
+  onOpenEditor: (templateId?: TemplateId) => void;
 }
 
 export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
@@ -31,7 +32,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
     setImportModalOpen(true);
   };
 
-
+  const handleOpenDefaultEditor = useCallback(() => {
+    onOpenEditor();
+  }, [onOpenEditor]);
 
   return (
     <>
@@ -45,12 +48,12 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
         }`}
       >
         {/* Sticky Compact Navbar */}
-        <Navbar onOpenEditor={onOpenEditor} onImportResume={handleOpenImporter} />
+        <Navbar onOpenEditor={handleOpenDefaultEditor} onImportResume={handleOpenImporter} />
 
         {/* Main Content Sections */}
         <main className="flex-1">
           {/* 1. Hero Section with Real Browser Workspace Showcase */}
-          <Hero isLoaded={isLoaded} onOpenEditor={onOpenEditor} onImportResume={handleOpenImporter} />
+          <Hero isLoaded={isLoaded} onOpenEditor={handleOpenDefaultEditor} onImportResume={handleOpenImporter} />
 
           {/* 2. Feature Grid with Interactive UI previews */}
           <FeatureGrid />
@@ -62,7 +65,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
           <HowItWorks />
 
           {/* 5. Differentiating Feature: Universal Custom Sections Spotlight */}
-          <CustomSectionsSpotlight onOpenEditor={onOpenEditor} />
+          <CustomSectionsSpotlight onOpenEditor={handleOpenDefaultEditor} />
 
           {/* 6. Proven Templates Gallery */}
           <TemplatesShowcase onOpenEditor={onOpenEditor} />
@@ -71,13 +74,13 @@ export const LandingPage: React.FC<LandingPageProps> = ({ onOpenEditor }) => {
           <Benefits />
 
           {/* 8. Transparent Free Pricing */}
-          <Pricing onOpenEditor={onOpenEditor} />
+          <Pricing onOpenEditor={handleOpenDefaultEditor} />
 
           {/* 9. Expandable FAQ Accordion */}
           <FAQ />
 
           {/* 10. Strong Final Call-to-Action */}
-          <FinalCTA onOpenEditor={onOpenEditor} />
+          <FinalCTA onOpenEditor={handleOpenDefaultEditor} />
         </main>
 
         {/* Minimal Footer with Developer Links */}

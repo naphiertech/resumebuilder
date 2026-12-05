@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { SuccessCheckIcon } from '../ui/MotionPrimitives';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { getTemplate } from '../../templates/registry';
+import { PAPER_SIZE_LIST, getPaperSizeSpec } from '../../features/resume/utils/paperSize';
 import {
   createResumeSnapshot,
   embedResumeSnapshotInPdf,
@@ -15,28 +16,40 @@ import {
 } from '../../features/portability';
 
 export const ExportModal: React.FC = () => {
-  const { resumeData, theme, exportModalOpen, setExportModalOpen } = useResumeStore();
+  const {
+    resumeData,
+    activeTemplateId,
+    theme,
+    paperSize,
+    setPaperSize,
+    exportModalOpen,
+    setExportModalOpen,
+  } = useResumeStore();
   const [isExportingPdf, setIsExportingPdf] = useState(false);
   const [isExportingDocx, setIsExportingDocx] = useState(false);
   const [isExportingNative, setIsExportingNative] = useState(false);
   const [lastExported, setLastExported] = useState<'pdf' | 'docx' | 'nresume' | null>(null);
 
-  const template = getTemplate('developer');
+  const template = getTemplate(activeTemplateId);
+  const paperSpec = getPaperSizeSpec(paperSize);
 
   const baseFilename = resumeData.personalInfo.fullName
     ? `${resumeData.personalInfo.fullName.trim().toLowerCase().replace(/[^a-z0-9]+/gi, '_')}_resume`
+    : activeTemplateId === 'professional-standard'
+    ? 'professional_resume'
     : 'developer_resume';
 
   const handleExportPdf = async () => {
     try {
       setIsExportingPdf(true);
       setLastExported(null);
-      const pdfDoc = template.generatePdfDocument(resumeData);
+      const pdfDoc = template.generatePdfDocument(resumeData, { paperSize });
       const rawBlob = await pdf(pdfDoc).toBlob();
 
       // Create and embed canonical ResumeSnapshot
       const snapshot = await createResumeSnapshot(resumeData, {
-        templateId: 'developer',
+        templateId: activeTemplateId,
+        templateSettings: { paperSize },
         theme,
       });
       const finalPdfBlob = await embedResumeSnapshotInPdf(rawBlob, snapshot);
@@ -55,11 +68,12 @@ export const ExportModal: React.FC = () => {
     try {
       setIsExportingDocx(true);
       setLastExported(null);
-      const rawBlob = await template.generateDocxDocument(resumeData);
+      const rawBlob = await template.generateDocxDocument(resumeData, { paperSize });
 
       // Create and embed canonical ResumeSnapshot
       const snapshot = await createResumeSnapshot(resumeData, {
-        templateId: 'developer',
+        templateId: activeTemplateId,
+        templateSettings: { paperSize },
         theme,
       });
       const finalDocxBlob = await embedResumeSnapshotInDocx(rawBlob, snapshot);
@@ -79,7 +93,8 @@ export const ExportModal: React.FC = () => {
       setIsExportingNative(true);
       setLastExported(null);
       const blob = await exportNativeProjectFile(resumeData, {
-        templateId: 'developer',
+        templateId: activeTemplateId,
+        templateSettings: { paperSize },
         theme,
       });
       saveAs(blob, `${baseFilename}.nresume`);
@@ -97,11 +112,57 @@ export const ExportModal: React.FC = () => {
       isOpen={exportModalOpen}
       onClose={() => setExportModalOpen(false)}
       title="Export Resume"
-      subtitle="Select your preferred format for download"
+      subtitle={`Format: ${template.name} — Choose paper size and file type`}
       maxWidth="max-w-md"
     >
-      <div className="space-y-3">
-        {/* PDF Option Card */}
+      <div className="space-y-4">
+        {/* Paper Size Selector */}
+        <div>
+          <div className="flex items-center justify-between mb-2">
+            <span className="font-mono text-[10px] uppercase tracking-wider text-gray-500 font-semibold">
+              Paper Size
+            </span>
+            <span className="font-mono text-[10px] text-gray-500">
+              {paperSpec.name} ({paperSpec.dimensionsLabel})
+            </span>
+          </div>
+          <div className="grid grid-cols-2 gap-2">
+            {PAPER_SIZE_LIST.map((spec) => {
+              const isSelected = spec.id === paperSpec.id;
+              const tag =
+                spec.id === 'a4' ? 'Default' : spec.id === 'long' ? 'PH Bond' : null;
+              return (
+                <button
+                  key={spec.id}
+                  type="button"
+                  data-paper-size={spec.id}
+                  aria-pressed={isSelected}
+                  onClick={() => setPaperSize(spec.id)}
+                  className={`text-left px-3 py-2 rounded-lg border transition-colors cursor-pointer ${
+                    isSelected
+                      ? 'border-ink ring-1 ring-ink bg-ink/5 dark:bg-gray-100/80 text-ink'
+                      : 'border-gray-200 hover:border-gray-400 bg-gray-50/50 dark:bg-gray-100/30 text-ink'
+                  }`}
+                >
+                  <div className="flex items-center justify-between gap-1.5">
+                    <span className="text-xs font-semibold truncate">{spec.name}</span>
+                    {tag && (
+                      <span className="font-mono text-[9px] uppercase px-1.5 py-0.5 rounded bg-gray-200/70 text-gray-600 shrink-0">
+                        {tag}
+                      </span>
+                    )}
+                  </div>
+                  <div className="font-mono text-[10px] text-gray-500 mt-0.5">
+                    {spec.dimensionsLabel}
+                  </div>
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        <div className="space-y-3">
+          {/* PDF Option Card */}
         <div
           onClick={!isExportingPdf && !isExportingDocx ? handleExportPdf : undefined}
           className="t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer active:scale-[0.99]"
@@ -118,7 +179,7 @@ export const ExportModal: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              Print-ready vector PDF document matching the exact A4 layout with selectable text.
+              Print-ready vector PDF formatted for {paperSpec.name} ({paperSpec.dimensionsLabel}) with selectable text and clickable links.
             </p>
           </div>
 
@@ -150,7 +211,7 @@ export const ExportModal: React.FC = () => {
               </span>
             </div>
             <p className="text-xs text-gray-500 mt-0.5 leading-relaxed">
-              Native editable Word document with real paragraphs, tab stops, and bullet lists.
+              Native editable Word document ({paperSpec.name}) with real paragraphs, tab stops, bullet lists, and clickable links.
             </p>
           </div>
 
@@ -194,6 +255,7 @@ export const ExportModal: React.FC = () => {
             ) : (
               <Download className="w-4 h-4 text-gray-400 group-hover:text-ink transition-colors" />
             )}
+          </div>
           </div>
         </div>
       </div>

@@ -1,23 +1,23 @@
 import React, { useRef, useEffect, useCallback } from 'react';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
+import { getPaperSizeSpec } from '../../features/resume/utils/paperSize';
 import { getTemplate } from '../../templates/registry';
 import { A4Document } from './A4Document';
 import { ZoomControls } from './ZoomControls';
 
 export const ResumePreviewContainer: React.FC = () => {
   const resumeData = useResumeStore((state) => state.resumeData);
+  const activeTemplateId = useResumeStore((state) => state.activeTemplateId);
+  const paperSize = useResumeStore((state) => state.paperSize);
   const zoomLevel = useResumeStore((state) => state.zoomLevel);
   const setZoomLevel = useResumeStore((state) => state.setZoomLevel);
   const activeMobileTab = useResumeStore((state) => state.activeMobileTab);
   const containerRef = useRef<HTMLDivElement>(null);
   const hasInitializedZoom = useRef(false);
 
-  const template = getTemplate('developer');
+  const template = getTemplate(activeTemplateId);
   const PreviewComponent = template.previewComponent;
-
-  // A4 dimensions in pixels at 96 DPI (210mm x 297mm)
-  const A4_WIDTH_PX = 794;
-  const A4_HEIGHT_PX = 1123;
+  const spec = getPaperSizeSpec(paperSize);
 
   // Fit to screen width & height helper (explicit user action or initial mobile fit)
   const handleFitToWidth = useCallback(() => {
@@ -34,8 +34,8 @@ export const ResumePreviewContainer: React.FC = () => {
       const availableWidth = Math.max(200, containerWidth - horizontalPadding);
       const availableHeight = Math.max(300, containerHeight - verticalPadding);
 
-      const widthScale = availableWidth / A4_WIDTH_PX;
-      const heightScale = availableHeight / A4_HEIGHT_PX;
+      const widthScale = availableWidth / spec.domWidthPx;
+      const heightScale = availableHeight / spec.domHeightPx;
 
       // On mobile / small screens prioritize width fit for readability
       const calculatedScale = isMobile

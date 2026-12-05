@@ -9,6 +9,7 @@ import { ResumeImportModal } from './components/importer/ResumeImportModal';
 import { JobMatchModal } from './components/jobMatch/JobMatchModal';
 import { LandingPage } from './landing/LandingPage';
 import { usePageSeo } from './seo/usePageSeo';
+import { TemplateId } from './features/resume/types/resume';
 import { Edit3, Eye } from 'lucide-react';
 
 export type AppRoute = 'landing' | 'editor';
@@ -18,6 +19,7 @@ export const App: React.FC = () => {
     theme, 
     activeMobileTab, 
     setActiveMobileTab,
+    setActiveTemplate,
     importModalOpen,
     setImportModalOpen,
   } = useResumeStore();
@@ -118,7 +120,14 @@ export const App: React.FC = () => {
   if (route === 'landing') {
     return (
       <>
-        <LandingPage onOpenEditor={() => navigateTo('editor')} />
+        <LandingPage
+          onOpenEditor={(templateId?: TemplateId) => {
+            if (templateId) {
+              setActiveTemplate(templateId);
+            }
+            navigateTo('editor');
+          }}
+        />
         <ResumeImportModal
           isOpen={importModalOpen}
           onClose={() => setImportModalOpen(false)}
