@@ -1,3 +1,5 @@
 /api/job-match   /.netlify/functions/job-match   200!
 /api/job-match/* /.netlify/functions/job-match   200!
+/privacy         /privacy.html                   200!
+/terms           /terms.html                     200!
 /*               /index.html                     200

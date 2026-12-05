@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Terms of Service | Naphix Resume</title>
+    <meta name="description" content="Terms of Service for using Naphix Resume Builder, document exports, resume importing, and optional AI Job Match features." />
+    <link rel="canonical" href="https://naphix-resume.netlify.app/terms.html" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="manifest" href="/manifest.json" />
+    <style>
+      :root {
+        --bg: #ffffff;
+        --ink: #0a0a0a;
+        --muted: #52525b;
+        --border: #e4e4e7;
+        --accent: #ea580c;
+      }
+      @media (prefers-color-scheme: dark) {
+        :root {
+          --bg: #0a0a0a;
+          --ink: #fafafa;
+          --muted: #a1a1aa;
+          --border: #27272a;
+        }
+      }
+      * { box-sizing: border-box; }
+      body {
+        margin: 0;
+        padding: 40px 20px;
+        background: var(--bg);
+        color: var(--ink);
+        font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+        line-height: 1.65;
+        -webkit-font-smoothing: antialiased;
+      }
+      main {
+        max-width: 760px;
+        margin: 0 auto;
+      }
+      nav {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding-bottom: 20px;
+        margin-bottom: 32px;
+        border-bottom: 1px solid var(--border);
+        font-size: 14px;
+      }
+      a { color: var(--accent); text-decoration: none; }
+      a:hover { text-decoration: underline; }
+      h1 { font-size: 32px; line-height: 1.2; margin: 0 0 8px; }
+      h2 { font-size: 20px; margin: 28px 0 8px; }
+      p, li { color: var(--muted); font-size: 15px; }
+      ul { padding-left: 20px; }
+      .meta {
+        font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+        font-size: 12px;
+        color: var(--muted);
+        margin-bottom: 24px;
+      }
+      footer {
+        margin-top: 40px;
+        padding-top: 20px;
+        border-top: 1px solid var(--border);
+        font-size: 13px;
+        color: var(--muted);
+        display: flex;
+        gap: 16px;
+        flex-wrap: wrap;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <nav>
+        <a href="/">← Back to Naphix Resume</a>
+        <a href="/privacy.html">Privacy Policy</a>
+      </nav>
+
+      <h1>Terms of Service</h1>
+      <p class="meta">Last updated: December 5, 2026</p>
+
+      <p>By accessing or using Naphix Resume, you agree to these Terms of Service.</p>
+
+      <h2>1. Service Scope & Ownership</h2>
+      <ul>
+        <li><strong>Your Content:</strong> You retain full ownership and responsibility for all resume text, images, files, and links you create, import, or export.</li>
+        <li><strong>Review Responsibility:</strong> Before submitting resumes generated or imported with this tool, you are responsible for verifying spelling, formatting, dates, links, and factual accuracy.</li>
+      </ul>
+
+      <h2>2. Acceptable Use & Rate Limits</h2>
+      <ul>
+        <li>Do not abuse, automate excessive traffic against, attempt to bypass rate limits on, or probe vulnerabilities in the <code>/api/job-match</code> service.</li>
+        <li>Do not upload malicious payloads, oversized corrupted archives, or unlawful content.</li>
+      </ul>
+
+      <h2>3. Optional AI Analysis</h2>
+      <p>AI Job Match suggestions are informational only and do not guarantee hiring outcomes or Applicant Tracking System (ATS) scoring. Availability depends on upstream Google Gemini API limits and server circuit-breaker protections.</p>
+
+      <h2>4. Disclaimer & Limitation of Liability</h2>
+      <p>Naphix Resume is provided "as is" and "as available" without warranties of any kind. Because local resume drafts are stored in your browser, you are encouraged to keep backups exported as <code>.nresume</code>, PDF, or DOCX files.</p>
+
+      <footer>
+        <a href="/">Home</a>
+        <a href="/editor">Open Editor</a>
+        <a href="/privacy.html">Privacy Policy</a>
+      </footer>
+    </main>
+  </body>
+</html>

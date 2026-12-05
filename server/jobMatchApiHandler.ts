@@ -95,8 +95,8 @@ function logJobMatchEvent(
   detail: string
 ) {
   const timestamp = new Date().toISOString();
-  console.log(
-    `[${timestamp}] [JobMatch API] [${requestId}] ${endpoint} | ip: ${ip} | model: ${GEMINI_MODEL} | status: ${status} | duration: ${durationMs}ms | ${detail}`
+  process.stdout.write(
+    `[${timestamp}] [JobMatch API] [${requestId}] ${endpoint} | ip: ${ip} | model: ${GEMINI_MODEL} | status: ${status} | duration: ${durationMs}ms | ${detail}\n`
   );
 }
 

@@ -132,8 +132,16 @@ export const Footer: React.FC = () => {
         {/* Bottom Bar */}
         <div className="pt-8 border-t border-gray-100 dark:border-gray-800 flex flex-col sm:flex-row items-center justify-between gap-4 text-xs font-mono text-gray-400">
           <p>© 2026 Naphix Resume. All rights reserved.</p>
-          <div className="flex items-center gap-3">
+          <div className="flex flex-wrap items-center justify-center gap-3">
             <span>100% Client-Side Storage</span>
+            <span>•</span>
+            <a href="/privacy.html" className="text-gray-500 hover:text-ink transition-colors">
+              Privacy Policy
+            </a>
+            <span>•</span>
+            <a href="/terms.html" className="text-gray-500 hover:text-ink transition-colors">
+              Terms of Service
+            </a>
             <span>•</span>
             <a
               href="https://naphier-portfolio.vercel.app/"

@@ -12,7 +12,20 @@ import { usePageSeo } from './seo/usePageSeo';
 import { TemplateId } from './features/resume/types/resume';
 import { Edit3, Eye } from 'lucide-react';
 
-export type AppRoute = 'landing' | 'editor';
+export type AppRoute = 'landing' | 'editor' | 'not-found';
+
+function resolveRouteFromLocation(): AppRoute {
+  if (typeof window === 'undefined') return 'landing';
+  const pathname = window.location.pathname;
+  const hash = window.location.hash;
+  if (pathname === '/editor' || hash === '#/editor' || hash === '#editor') {
+    return 'editor';
+  }
+  if (pathname === '/' || pathname === '' || pathname === '/index.html') {
+    return 'landing';
+  }
+  return 'not-found';
+}
 
 export const App: React.FC = () => {
   const { 
@@ -24,24 +37,12 @@ export const App: React.FC = () => {
     setImportModalOpen,
   } = useResumeStore();
 
-  // Detect initial route from URL path or hash
-  const getInitialRoute = (): AppRoute => {
-    if (typeof window !== 'undefined') {
-      const pathname = window.location.pathname;
-      const hash = window.location.hash;
-      if (pathname === '/editor' || hash === '#/editor' || hash === '#editor') {
-        return 'editor';
-      }
-    }
-    return 'landing';
-  };
-
-  const [route, setRoute] = useState<AppRoute>(getInitialRoute);
+  const [route, setRoute] = useState<AppRoute>(resolveRouteFromLocation);
 
   // Synchronize SEO tags, robots directives (index vs noindex), and JSON-LD
   usePageSeo(route);
 
-  const navigateTo = (newRoute: AppRoute) => {
+  const navigateTo = (newRoute: 'landing' | 'editor') => {
     setRoute(newRoute);
     if (typeof window !== 'undefined') {
       const path = newRoute === 'editor' ? '/editor' : '/';
@@ -53,13 +54,7 @@ export const App: React.FC = () => {
   // Listen to browser popstate (Back / Forward navigation)
   useEffect(() => {
     const handlePopState = () => {
-      const currentPath = window.location.pathname;
-      const currentHash = window.location.hash;
-      if (currentPath === '/editor' || currentHash === '#/editor' || currentHash === '#editor') {
-        setRoute('editor');
-      } else {
-        setRoute('landing');
-      }
+      setRoute(resolveRouteFromLocation());
     };
 
     window.addEventListener('popstate', handlePopState);
@@ -134,6 +129,39 @@ export const App: React.FC = () => {
           onSuccess={() => navigateTo('editor')}
         />
       </>
+    );
+  }
+
+  // Route 3: Unknown SPA Path (Custom 404 View)
+  if (route === 'not-found') {
+    return (
+      <main className="min-h-screen w-full flex items-center justify-center bg-background text-ink px-4">
+        <div className="max-w-md w-full rounded-2xl border border-gray-200 dark:border-gray-800 p-8 space-y-5">
+          <p className="font-mono text-xs font-bold uppercase tracking-widest text-orange-600">
+            Error 404
+          </p>
+          <h1 className="serif-display text-3xl font-bold text-ink">Page not found</h1>
+          <p className="text-sm text-gray-600 dark:text-gray-400 leading-relaxed">
+            The route you visited does not exist. Return to the homepage or open the resume editor workspace.
+          </p>
+          <div className="flex flex-wrap gap-3 pt-2">
+            <button
+              type="button"
+              onClick={() => navigateTo('landing')}
+              className="px-4 py-2 rounded-lg bg-orange-600 text-white text-sm font-semibold hover:bg-orange-500 transition-colors"
+            >
+              Back to Home
+            </button>
+            <button
+              type="button"
+              onClick={() => navigateTo('editor')}
+              className="px-4 py-2 rounded-lg border border-gray-200 dark:border-gray-800 text-sm font-semibold hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors"
+            >
+              Open Editor
+            </button>
+          </div>
+        </div>
+      </main>
     );
   }
 

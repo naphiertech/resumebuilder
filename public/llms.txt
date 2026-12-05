@@ -1,0 +1,22 @@
+# Naphix Resume Builder
+
+> Free, privacy-first, client-side resume builder with synchronized live preview, Developer & Professional Standard templates, selectable paper sizes (A4, US Letter, Long / F4, Legal), ATS-friendly PDF & Word DOCX export, lossless `.nresume` snapshots, universal PDF/DOCX import, and optional AI Job Match.
+
+## Key Capabilities
+
+- **Live Preview Editor (`/editor`)**: Split-screen resume workspace with drag-and-drop section reordering, custom sections, monochrome 2x2 photo support, clickable links in PDF/DOCX exports, and deterministic anti-gibberish/type validation.
+- **Document Portability**: Export vector PDF (`@react-pdf/renderer`), native Microsoft Word (`.docx` via `docx`), and standalone JSON snapshots (`.nresume`) with embedded metadata and SHA-256 verification for lossless re-import.
+- **Universal Resume Importer**: Deterministic 10-stage client-side parser for existing `.pdf` (`pdfjs-dist`), `.docx` (`mammoth`), and `.nresume` files.
+- **AI Job Match (`/api/job-match`)**: Optional job-description matching powered by Google Gemini on explicit user consent.
+
+## Privacy Architecture
+
+- Resume edits, template preference, paper size, and custom allowed-word overrides persist locally in browser `localStorage` with no user accounts or database.
+- PDF/DOCX parsing and exports run 100% locally in the browser.
+
+## Pages
+
+- [Home](https://naphix-resume.netlify.app/): Public product overview, feature showcase, templates, and FAQ.
+- [Resume Editor](https://naphix-resume.netlify.app/editor): Interactive client-side resume builder workspace (`noindex`).
+- [Privacy Policy](https://naphix-resume.netlify.app/privacy.html): Client-side storage and optional Gemini AI disclosure.
+- [Terms of Service](https://naphix-resume.netlify.app/terms.html): Usage terms and disclaimers.

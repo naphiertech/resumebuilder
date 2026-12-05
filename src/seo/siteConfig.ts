@@ -15,6 +15,7 @@ export const SITE_CONFIG = {
   siteName: 'Naphix Resume',
   appTitle: 'Free Resume Builder with Live Preview | Naphix Resume',
   editorTitle: 'Resume Editor | Naphix Resume',
+  notFoundTitle: '404 — Page Not Found | Naphix Resume',
   
   description:
     'Create professional, ATS-friendly resumes with a real-time live preview. Import existing PDF or DOCX resumes, customize sections with drag-and-drop ordering, export to vector PDF or native Word, and analyze job match with AI.',

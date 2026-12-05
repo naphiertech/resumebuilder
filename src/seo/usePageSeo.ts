@@ -2,7 +2,7 @@ import { useEffect } from 'react';
 import { SITE_CONFIG } from './siteConfig';
 import { getAllStructuredData } from './structuredData';
 
-export type PageViewType = 'landing' | 'editor';
+export type PageViewType = 'landing' | 'editor' | 'not-found';
 
 /**
  * Hook to dynamically manage SEO tags, robots directives, Open Graph, and Structured Data.
@@ -13,6 +13,8 @@ export function usePageSeo(view: PageViewType) {
     // 1. Update Title
     if (view === 'editor') {
       document.title = SITE_CONFIG.editorTitle;
+    } else if (view === 'not-found') {
+      document.title = SITE_CONFIG.notFoundTitle;
     } else {
       document.title = SITE_CONFIG.appTitle;
     }
@@ -40,9 +42,9 @@ export function usePageSeo(view: PageViewType) {
       tag.href = href;
     };
 
-    // 2. Manage Robots Directive (Public Index vs Private Editor)
-    if (view === 'editor') {
-      // Strictly prevent indexing of private editor workspace
+    // 2. Manage Robots Directive (Public Index vs Private Editor / 404)
+    if (view === 'editor' || view === 'not-found') {
+      // Strictly prevent indexing of private editor workspace and 404 routes
       setMetaTag('robots', 'noindex, nofollow, noarchive');
       setMetaTag('googlebot', 'noindex, nofollow, noarchive');
     } else {
