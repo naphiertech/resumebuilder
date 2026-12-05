@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { pdf } from '@react-pdf/renderer';
 import { saveAs } from 'file-saver';
-import { FileText, FileCode, Download, Loader2, ShieldCheck } from 'lucide-react';
+import { FileText, FileCode, Download, Loader2, ShieldCheck, AlertTriangle } from 'lucide-react';
 import { Modal } from '../ui/Modal';
 import { Button } from '../ui/Button';
 import { SuccessCheckIcon } from '../ui/MotionPrimitives';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { getTemplate } from '../../templates/registry';
 import { PAPER_SIZE_LIST, getPaperSizeSpec } from '../../features/resume/utils/paperSize';
+import { validateResumeData } from '../../features/resume/utils/validation';
 import {
   createResumeSnapshot,
   embedResumeSnapshotInPdf,
@@ -22,6 +23,9 @@ export const ExportModal: React.FC = () => {
     theme,
     paperSize,
     setPaperSize,
+    allowedWords,
+    allowValidationWord,
+    setActiveMobileTab,
     exportModalOpen,
     setExportModalOpen,
   } = useResumeStore();
@@ -32,6 +36,25 @@ export const ExportModal: React.FC = () => {
 
   const template = getTemplate(activeTemplateId);
   const paperSpec = getPaperSizeSpec(paperSize);
+  const validationSummary = useMemo(
+    () => validateResumeData(resumeData, activeTemplateId, allowedWords),
+    [resumeData, activeTemplateId, allowedWords]
+  );
+  const hasValidationErrors = !validationSummary.isValid;
+
+  const jumpToSection = (sectionId: string) => {
+    const domIdMap: Record<string, string> = {
+      personal: 'section-personal-info',
+      workExperience: 'section-work-experience',
+      characterReferences: 'section-character-references',
+    };
+    const targetId = domIdMap[sectionId] || `section-${sectionId}`;
+    setActiveMobileTab('editor');
+    setExportModalOpen(false);
+    window.setTimeout(() => {
+      document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 120);
+  };
 
   const baseFilename = resumeData.personalInfo.fullName
     ? `${resumeData.personalInfo.fullName.trim().toLowerCase().replace(/[^a-z0-9]+/gi, '_')}_resume`
@@ -40,6 +63,7 @@ export const ExportModal: React.FC = () => {
     : 'developer_resume';
 
   const handleExportPdf = async () => {
+    if (hasValidationErrors) return;
     try {
       setIsExportingPdf(true);
       setLastExported(null);
@@ -65,6 +89,7 @@ export const ExportModal: React.FC = () => {
   };
 
   const handleExportDocx = async () => {
+    if (hasValidationErrors) return;
     try {
       setIsExportingDocx(true);
       setLastExported(null);
@@ -89,6 +114,7 @@ export const ExportModal: React.FC = () => {
   };
 
   const handleExportNative = async () => {
+    if (hasValidationErrors) return;
     try {
       setIsExportingNative(true);
       setLastExported(null);
@@ -161,11 +187,62 @@ export const ExportModal: React.FC = () => {
           </div>
         </div>
 
+        {hasValidationErrors && (
+          <div
+            role="alert"
+            className="p-3 rounded-xl border border-red-300 dark:border-red-900/60 bg-red-50/70 dark:bg-red-950/30 space-y-2"
+          >
+            <div className="flex items-start gap-2">
+              <AlertTriangle className="w-4 h-4 text-red-600 dark:text-red-400 shrink-0 mt-0.5" />
+              <div className="min-w-0 flex-1">
+                <p className="text-xs font-semibold text-red-800 dark:text-red-300">
+                  Fix {validationSummary.errorCount} validation{' '}
+                  {validationSummary.errorCount === 1 ? 'issue' : 'issues'} before exporting
+                </p>
+                <p className="text-[11px] text-red-700/90 dark:text-red-300/80 mt-0.5">
+                  Remove gibberish text or correct invalid numbers, emails, dates, and URLs.
+                </p>
+              </div>
+            </div>
+            <ul className="space-y-1 max-h-28 overflow-y-auto pr-1">
+              {validationSummary.issues.slice(0, 6).map((issue, idx) => (
+                <li key={`${issue.sectionId}-${issue.fieldId}-${idx}`} className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    onClick={() => jumpToSection(issue.sectionId)}
+                    className="flex-1 min-w-0 text-left text-[11px] px-2 py-1 rounded bg-background/80 hover:bg-background border border-red-200/70 dark:border-red-900/50 text-ink flex items-center justify-between gap-2 transition-colors"
+                  >
+                    <span className="truncate">
+                      <span className="font-semibold">{issue.sectionTitle}</span> · {issue.fieldLabel}:{' '}
+                      <span className="text-red-600 dark:text-red-400">{issue.message}</span>
+                    </span>
+                    <span className="font-mono text-[9px] uppercase text-gray-500 shrink-0">Fix</span>
+                  </button>
+                  {issue.allowableWord && (
+                    <button
+                      type="button"
+                      onClick={() => allowValidationWord(issue.allowableWord!)}
+                      className="font-mono text-[9.5px] px-2 py-1 rounded border border-red-200 dark:border-red-900/60 bg-background hover:border-ink text-ink shrink-0 transition-colors"
+                    >
+                      Allow "{issue.allowableWord}"
+                    </button>
+                  )}
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
         <div className="space-y-3">
           {/* PDF Option Card */}
         <div
-          onClick={!isExportingPdf && !isExportingDocx ? handleExportPdf : undefined}
-          className="t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer active:scale-[0.99]"
+          aria-disabled={hasValidationErrors}
+          onClick={!hasValidationErrors && !isExportingPdf && !isExportingDocx ? handleExportPdf : undefined}
+          className={`t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl ${
+            hasValidationErrors
+              ? 'opacity-50 pointer-events-none cursor-not-allowed'
+              : 'hover:border-ink/70 dark:hover:border-neutral-400 cursor-pointer active:scale-[0.99]'
+          }`}
         >
           <div className="w-10 h-10 rounded-lg bg-red-100 dark:bg-red-950/40 text-red-700 dark:text-red-400 flex items-center justify-center shrink-0 border border-red-200/60 dark:border-red-900/40">
             <FileText className="w-5 h-5" />
@@ -196,8 +273,13 @@ export const ExportModal: React.FC = () => {
 
         {/* DOCX Option Card */}
         <div
-          onClick={!isExportingPdf && !isExportingDocx ? handleExportDocx : undefined}
-          className="t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer active:scale-[0.99]"
+          aria-disabled={hasValidationErrors}
+          onClick={!hasValidationErrors && !isExportingPdf && !isExportingDocx ? handleExportDocx : undefined}
+          className={`t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl ${
+            hasValidationErrors
+              ? 'opacity-50 pointer-events-none cursor-not-allowed'
+              : 'hover:border-ink/70 dark:hover:border-neutral-400 cursor-pointer active:scale-[0.99]'
+          }`}
         >
           <div className="w-10 h-10 rounded-lg bg-blue-100 dark:bg-blue-950/40 text-blue-700 dark:text-blue-400 flex items-center justify-center shrink-0 border border-blue-200/60 dark:border-blue-900/40">
             <FileCode className="w-5 h-5" />
@@ -228,8 +310,13 @@ export const ExportModal: React.FC = () => {
 
         {/* Native .nresume Backup Option Card */}
         <div
-          onClick={!isExportingPdf && !isExportingDocx && !isExportingNative ? handleExportNative : undefined}
-          className="t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 hover:border-ink/70 dark:hover:border-neutral-400 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl cursor-pointer active:scale-[0.99]"
+          aria-disabled={hasValidationErrors}
+          onClick={!hasValidationErrors && !isExportingPdf && !isExportingDocx && !isExportingNative ? handleExportNative : undefined}
+          className={`t-card-hover group relative flex items-start gap-3.5 p-3.5 border border-gray-200 bg-gray-50/50 dark:bg-gray-100/40 rounded-xl ${
+            hasValidationErrors
+              ? 'opacity-50 pointer-events-none cursor-not-allowed'
+              : 'hover:border-ink/70 dark:hover:border-neutral-400 cursor-pointer active:scale-[0.99]'
+          }`}
         >
           <div className="w-10 h-10 rounded-lg bg-orange-100 dark:bg-orange-950/40 text-orange-700 dark:text-orange-400 flex items-center justify-center shrink-0 border border-orange-200/60 dark:border-orange-900/40">
             <ShieldCheck className="w-5 h-5" />

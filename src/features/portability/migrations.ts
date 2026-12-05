@@ -1,5 +1,6 @@
 import { ResumeSnapshot, CURRENT_FORMAT_VERSION, CURRENT_APP_ID } from './types';
 import { DEFAULT_SECTION_ORDER } from '../resume/types/resume';
+import { sanitizePhotoDataUrl } from '../resume/utils/photoUtils';
 
 /**
  * Migration engine for ResumeSnapshot payloads.
@@ -40,8 +41,8 @@ export function migrateResumeSnapshot(raw: any): ResumeSnapshot {
         email: raw.resume?.personalInfo?.email || '',
         linkedin: raw.resume?.personalInfo?.linkedin || '',
         github: raw.resume?.personalInfo?.github || '',
-        ...(typeof raw.resume?.personalInfo?.photoDataUrl === 'string'
-          ? { photoDataUrl: raw.resume.personalInfo.photoDataUrl }
+        ...(sanitizePhotoDataUrl(raw.resume?.personalInfo?.photoDataUrl) !== undefined
+          ? { photoDataUrl: sanitizePhotoDataUrl(raw.resume.personalInfo.photoDataUrl) }
           : {}),
         ...(Array.isArray(raw.resume?.personalInfo?.headerBullets)
           ? { headerBullets: raw.resume.personalInfo.headerBullets }

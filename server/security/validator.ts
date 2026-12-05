@@ -141,16 +141,66 @@ export function validateResumePayload(resume: unknown): ValidationResult {
   };
 
   for (const w of workExperience) {
-    if (!checkFieldLength(w.company) || !checkFieldLength(w.position)) return { valid: false, error: 'Field length exceeded in work experience.' };
-    if (Array.isArray(w.highlights) && !checkHighlights(w.highlights)) {
+    if (!checkFieldLength(w?.company) || !checkFieldLength(w?.position) || !checkFieldLength(w?.companyDescription)) {
+      return { valid: false, error: 'Field length exceeded in work experience.' };
+    }
+    if (Array.isArray(w?.highlights) && !checkHighlights(w.highlights)) {
       return { valid: false, error: `A bullet point exceeds maximum length (${LIMITS.MAX_BULLET_LENGTH} characters).` };
     }
   }
 
   for (const p of projects) {
-    if (!checkFieldLength(p.name) || !checkFieldLength(p.type)) return { valid: false, error: 'Field length exceeded in projects.' };
-    if (Array.isArray(p.highlights) && !checkHighlights(p.highlights)) {
+    if (!checkFieldLength(p?.name) || !checkFieldLength(p?.type)) {
+      return { valid: false, error: 'Field length exceeded in projects.' };
+    }
+    if (Array.isArray(p?.highlights) && !checkHighlights(p.highlights)) {
       return { valid: false, error: `A bullet point exceeds maximum length (${LIMITS.MAX_BULLET_LENGTH} characters).` };
+    }
+  }
+
+  for (const e of education) {
+    if (
+      !checkFieldLength(e?.institution) ||
+      !checkFieldLength(e?.degree) ||
+      !checkFieldLength(e?.coursework) ||
+      !checkFieldLength(e?.description)
+    ) {
+      return { valid: false, error: 'Field length exceeded in education.' };
+    }
+  }
+
+  for (const a of activities) {
+    if (!checkFieldLength(a?.organization) || !checkFieldLength(a?.role)) {
+      return { valid: false, error: 'Field length exceeded in activities.' };
+    }
+    if (Array.isArray(a?.highlights) && !checkHighlights(a.highlights)) {
+      return { valid: false, error: `A bullet point exceeds maximum length (${LIMITS.MAX_BULLET_LENGTH} characters).` };
+    }
+  }
+
+  for (const sec of customSections as any[]) {
+    if (!sec || typeof sec !== 'object') continue;
+    if (!checkFieldLength(sec.title)) {
+      return { valid: false, error: 'Field length exceeded in custom section.' };
+    }
+    const entries = Array.isArray(sec.entries) ? sec.entries : [];
+    if (entries.length > LIMITS.MAX_ENTRIES_PER_SECTION) {
+      return {
+        valid: false,
+        error: `Too many entries in custom section (maximum ${LIMITS.MAX_ENTRIES_PER_SECTION} entries per section).`,
+      };
+    }
+    for (const entry of entries) {
+      const vals = entry?.values;
+      if (!vals || typeof vals !== 'object') continue;
+      for (const v of Object.values(vals)) {
+        if (typeof v === 'string' && !checkFieldLength(v)) {
+          return { valid: false, error: 'Field length exceeded in custom section entry.' };
+        }
+        if (Array.isArray(v) && !checkHighlights(v)) {
+          return { valid: false, error: `A bullet point exceeds maximum length (${LIMITS.MAX_BULLET_LENGTH} characters).` };
+        }
+      }
     }
   }
 

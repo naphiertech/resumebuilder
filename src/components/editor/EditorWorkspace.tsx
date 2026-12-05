@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import {
   DndContext,
   closestCenter,
@@ -18,6 +18,7 @@ import {
 import { CSS } from '@dnd-kit/utilities';
 import { useResumeStore } from '../../features/resume/store/resumeStore';
 import { SectionId, DEFAULT_SECTION_ORDER } from '../../features/resume/types/resume';
+import { validateResumeData } from '../../features/resume/utils/validation';
 import { SectionAccordion } from './SectionAccordion';
 import { PersonalInfoSection } from './sections/PersonalInfoSection';
 import { EducationSection } from './sections/EducationSection';
@@ -34,9 +35,16 @@ import { Plus } from 'lucide-react';
 interface SortableSectionProps {
   sectionId: SectionId;
   index: number;
+  errorCount?: number;
+  entryErrorCounts?: Record<string, number>;
 }
 
-const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index }) => {
+const SortableSectionItem: React.FC<SortableSectionProps> = ({
+  sectionId,
+  index,
+  errorCount = 0,
+  entryErrorCounts,
+}) => {
   const {
     resumeData,
     clearEducation,
@@ -77,6 +85,8 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
         <CustomSectionAccordion
           section={customSection}
           numberPrefix={numberPrefix}
+          errorCount={errorCount}
+          entryErrorCounts={entryErrorCounts}
           dragHandleProps={{ attributes, listeners }}
           isDragging={isDragging}
         />
@@ -93,6 +103,7 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
             numberPrefix={numberPrefix}
             title="Education"
             itemCount={resumeData.education.length}
+            errorCount={errorCount}
             isOpenDefault={true}
             onAddItem={() => addEducation()}
             onClearSection={clearEducation}
@@ -110,6 +121,7 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
             numberPrefix={numberPrefix}
             title="Work Experience"
             itemCount={resumeData.workExperience.length}
+            errorCount={errorCount}
             isOpenDefault={true}
             onAddItem={() => addWorkExperience()}
             onClearSection={clearWorkExperience}
@@ -127,6 +139,7 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
             numberPrefix={numberPrefix}
             title="Projects"
             itemCount={resumeData.projects.length}
+            errorCount={errorCount}
             isOpenDefault={true}
             onAddItem={() => addProject()}
             onClearSection={clearProjects}
@@ -144,6 +157,7 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
             numberPrefix={numberPrefix}
             title="Activities"
             itemCount={resumeData.activities.length}
+            errorCount={errorCount}
             isOpenDefault={false}
             onAddItem={() => addActivity()}
             onClearSection={clearActivities}
@@ -160,6 +174,7 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
             id="additional"
             numberPrefix={numberPrefix}
             title="Additional"
+            errorCount={errorCount}
             isOpenDefault={false}
             dragHandleProps={{ attributes, listeners }}
             isDragging={isDragging}
@@ -175,6 +190,7 @@ const SortableSectionItem: React.FC<SortableSectionProps> = ({ sectionId, index 
             numberPrefix={numberPrefix}
             title="Character References"
             itemCount={(resumeData.characterReferences || []).length}
+            errorCount={errorCount}
             isOpenDefault={true}
             onAddItem={() => addCharacterReference()}
             onClearSection={clearCharacterReferences}
@@ -201,8 +217,13 @@ export const EditorWorkspace: React.FC = () => {
   const [isAddSectionOpen, setIsAddSectionOpen] = useState(false);
   const resumeData = useResumeStore((state) => state.resumeData);
   const activeTemplateId = useResumeStore((state) => state.activeTemplateId);
+  const allowedWords = useResumeStore((state) => state.allowedWords);
   const reorderSections = useResumeStore((state) => state.reorderSections);
   const addCustomSection = useResumeStore((state) => state.addCustomSection);
+  const validationSummary = useMemo(
+    () => validateResumeData(resumeData, activeTemplateId, allowedWords),
+    [resumeData, activeTemplateId, allowedWords]
+  );
   const rawSectionOrder = resumeData.sectionOrder || DEFAULT_SECTION_ORDER;
 
   // All non-personal sections in store order (used to compute store indices safely)
@@ -275,6 +296,7 @@ export const EditorWorkspace: React.FC = () => {
         id="personal-info"
         numberPrefix="01"
         title="Personal Information"
+        errorCount={validationSummary.sectionCounts['personal'] || 0}
         isOpenDefault={true}
       >
         <PersonalInfoSection />
@@ -293,6 +315,8 @@ export const EditorWorkspace: React.FC = () => {
                 key={`sortable-${sectionId}`}
                 sectionId={sectionId}
                 index={index + 1} // Index 0 becomes 02, Index 1 becomes 03, etc.
+                errorCount={validationSummary.sectionCounts[sectionId] || 0}
+                entryErrorCounts={validationSummary.entryCounts}
               />
             ))}
           </div>

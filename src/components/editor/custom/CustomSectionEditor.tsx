@@ -3,6 +3,15 @@ import { CustomFieldDefinition } from '../../../features/resume/types/customSect
 import { FormField } from '../../ui/FormField';
 import { BulletListEditor } from '../BulletListEditor';
 import { toInputDateFormat } from '../../../features/resume/utils/dateUtils';
+import { useResumeStore } from '../../../features/resume/store/resumeStore';
+import {
+  validateEmailField,
+  validateNumberField,
+  validatePhoneField,
+  validateTextField,
+  validateUrlField,
+  validateYearField,
+} from '../../../features/resume/utils/validation';
 
 interface CustomSectionEditorProps {
   fields: CustomFieldDefinition[];
@@ -15,6 +24,7 @@ export const CustomSectionEditor: React.FC<CustomSectionEditorProps> = ({
   values,
   onChange,
 }) => {
+  const allowedWords = useResumeStore((state) => state.allowedWords);
   const handleFieldChange = (fieldId: string, value: any) => {
     onChange({
       ...values,
@@ -62,7 +72,7 @@ export const CustomSectionEditor: React.FC<CustomSectionEditorProps> = ({
           );
         }
 
-        if (field.type === 'dateRange' || field.type === 'location') {
+        if (field.type === 'dateRange') {
           return (
             <FormField
               key={field.id}
@@ -70,10 +80,40 @@ export const CustomSectionEditor: React.FC<CustomSectionEditorProps> = ({
               label={field.label}
               value={typeof rawValue === 'string' ? rawValue : ''}
               onChange={(val) => handleFieldChange(field.id, val)}
-              placeholder={field.placeholder || (field.type === 'dateRange' ? 'e.g. Jan 2023 – Present' : 'e.g. Metro Region / Remote')}
+              placeholder={field.placeholder || 'e.g. Jan 2023 – Present'}
+              error={validateYearField(typeof rawValue === 'string' ? rawValue : '') || undefined}
               required={field.required}
             />
           );
+        }
+
+        if (field.type === 'location') {
+          const textVal = typeof rawValue === 'string' ? rawValue : '';
+          return (
+            <FormField
+              key={field.id}
+              type="text"
+              label={field.label}
+              value={textVal}
+              onChange={(val) => handleFieldChange(field.id, val)}
+              placeholder={field.placeholder || 'e.g. Metro Region / Remote'}
+              error={validateTextField(textVal, { maxLength: 150, disallowPureNumbers: true, allowedWords }) || undefined}
+              required={field.required}
+            />
+          );
+        }
+
+        let fieldError: string | null = null;
+        if (field.type === 'email') {
+          fieldError = validateEmailField(String(rawValue ?? ''));
+        } else if (field.type === 'tel') {
+          fieldError = validatePhoneField(String(rawValue ?? ''));
+        } else if (field.type === 'url') {
+          fieldError = validateUrlField(String(rawValue ?? ''));
+        } else if (field.type === 'number') {
+          fieldError = validateNumberField(rawValue, { min: field.min, max: field.max });
+        } else if (typeof rawValue === 'string') {
+          fieldError = validateTextField(rawValue, { maxLength: 2000, allowedWords });
         }
 
         return (
@@ -84,6 +124,7 @@ export const CustomSectionEditor: React.FC<CustomSectionEditorProps> = ({
             value={rawValue !== undefined ? rawValue : ''}
             onChange={(val) => handleFieldChange(field.id, val)}
             placeholder={field.placeholder || `Enter ${field.label.toLowerCase()}...`}
+            error={fieldError || undefined}
             required={field.required}
             options={field.options}
             min={field.min}

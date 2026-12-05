@@ -9,6 +9,7 @@ import {
 } from '../../../features/resume/types/customSection';
 import { Plus, Trash2, Save } from 'lucide-react';
 import { generateId } from '../../../features/resume/utils/idGenerator';
+import { validateTextField } from '../../../features/resume/utils/validation';
 
 interface EditSectionSchemaModalProps {
   isOpen: boolean;
@@ -67,9 +68,14 @@ export const EditSectionSchemaModal: React.FC<EditSectionSchemaModalProps> = ({
     setFields(fields.filter((f) => f.id !== id));
   };
 
+  const titleError = validateTextField(title, { maxLength: 120, disallowPureNumbers: true });
+  const hasFieldLabelErrors = fields.some((f) =>
+    Boolean(validateTextField(f.label, { maxLength: 80, disallowPureNumbers: true }))
+  );
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || titleError || hasFieldLabelErrors) return;
 
     onSave({
       title: title.trim(),
@@ -90,6 +96,7 @@ export const EditSectionSchemaModal: React.FC<EditSectionSchemaModalProps> = ({
             value={title}
             onChange={(val) => setTitle(val)}
             placeholder="Section Name"
+            error={titleError || undefined}
             required
           />
         </div>
@@ -157,7 +164,7 @@ export const EditSectionSchemaModal: React.FC<EditSectionSchemaModalProps> = ({
             type="submit"
             variant="primary"
             size="sm"
-            disabled={!title.trim() || fields.length === 0}
+            disabled={!title.trim() || fields.length === 0 || Boolean(titleError) || hasFieldLabelErrors}
             icon={<Save className="w-3.5 h-3.5" />}
           >
             Save Changes

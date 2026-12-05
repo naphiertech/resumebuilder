@@ -6,6 +6,23 @@ import {
   MAX_SNAPSHOT_SIZE_BYTES,
 } from './types';
 import { canonicalizeToJson, computeSha256, computeSha256Sync } from './checksum';
+import { sanitizePhotoDataUrl } from '../resume/utils/photoUtils';
+
+function hasUnsafePrototypeKeys(value: unknown, depth = 0): boolean {
+  if (depth > 20 || !value || typeof value !== 'object') return false;
+  if (Array.isArray(value)) {
+    return value.some((item) => hasUnsafePrototypeKeys(item, depth + 1));
+  }
+  const record = value as Record<string, unknown>;
+  if (
+    Object.prototype.hasOwnProperty.call(record, '__proto__') ||
+    Object.prototype.hasOwnProperty.call(record, 'prototype') ||
+    Object.prototype.hasOwnProperty.call(record, 'constructor')
+  ) {
+    return true;
+  }
+  return Object.values(record).some((v) => hasUnsafePrototypeKeys(v, depth + 1));
+}
 
 /**
  * Validates untrusted snapshot data parsed from file metadata.
@@ -22,15 +39,12 @@ export async function validateResumeSnapshot(raw: unknown): Promise<SnapshotVali
 
   const obj = raw as Record<string, any>;
 
-  // Prototype pollution defense
-  if (
-    Object.prototype.hasOwnProperty.call(obj, '__proto__') ||
-    Object.prototype.hasOwnProperty.call(obj, 'prototype')
-  ) {
+  // Recursive prototype pollution defense
+  if (hasUnsafePrototypeKeys(obj)) {
     return {
       valid: false,
       reason: 'invalid_schema',
-      error: 'Invalid object prototype in snapshot payload.',
+      error: 'Invalid object prototype key in snapshot payload.',
     };
   }
 
@@ -148,6 +162,7 @@ export async function validateResumeSnapshot(raw: unknown): Promise<SnapshotVali
     };
   }
 
+  const safePhotoDataUrl = sanitizePhotoDataUrl(resume.personalInfo.photoDataUrl);
   const validSnapshot: ResumeSnapshot = {
     appId: obj.appId,
     formatVersion: obj.formatVersion,
@@ -167,9 +182,7 @@ export async function validateResumeSnapshot(raw: unknown): Promise<SnapshotVali
         email: String(resume.personalInfo.email || ''),
         linkedin: String(resume.personalInfo.linkedin || ''),
         github: String(resume.personalInfo.github || ''),
-        ...(typeof resume.personalInfo.photoDataUrl === 'string'
-          ? { photoDataUrl: resume.personalInfo.photoDataUrl }
-          : {}),
+        ...(safePhotoDataUrl !== undefined ? { photoDataUrl: safePhotoDataUrl } : {}),
         ...(Array.isArray(resume.personalInfo.headerBullets)
           ? { headerBullets: resume.personalInfo.headerBullets }
           : {}),
@@ -212,6 +225,14 @@ export function validateResumeSnapshotSync(raw: unknown): SnapshotValidationResu
   }
 
   const obj = raw as Record<string, any>;
+
+  if (hasUnsafePrototypeKeys(obj)) {
+    return {
+      valid: false,
+      reason: 'invalid_schema',
+      error: 'Invalid object prototype key in snapshot payload.',
+    };
+  }
 
   if (typeof obj.appId !== 'string' || obj.appId.trim() !== CURRENT_APP_ID) {
     return {
@@ -274,6 +295,7 @@ export function validateResumeSnapshotSync(raw: unknown): SnapshotValidationResu
     };
   }
 
+  const safePhotoDataUrl = sanitizePhotoDataUrl(resume.personalInfo.photoDataUrl);
   const validSnapshot: ResumeSnapshot = {
     appId: obj.appId,
     formatVersion: obj.formatVersion,
@@ -293,9 +315,7 @@ export function validateResumeSnapshotSync(raw: unknown): SnapshotValidationResu
         email: String(resume.personalInfo.email || ''),
         linkedin: String(resume.personalInfo.linkedin || ''),
         github: String(resume.personalInfo.github || ''),
-        ...(typeof resume.personalInfo.photoDataUrl === 'string'
-          ? { photoDataUrl: resume.personalInfo.photoDataUrl }
-          : {}),
+        ...(safePhotoDataUrl !== undefined ? { photoDataUrl: safePhotoDataUrl } : {}),
         ...(Array.isArray(resume.personalInfo.headerBullets)
           ? { headerBullets: resume.personalInfo.headerBullets }
           : {}),

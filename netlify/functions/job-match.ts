@@ -1,5 +1,5 @@
 import * as crypto from 'crypto';
-import { GEMINI_MODEL } from '../../server/config';
+import { GEMINI_MODEL, LIMITS } from '../../server/config';
 import { analyzeJobMatch, sanitizeResumeForAnalysis } from '../../server/jobMatchService';
 import { rateLimiter, concurrencyGuard } from '../../server/security/rateLimiter';
 import { jobMatchCache } from '../../server/security/cache';
@@ -25,8 +25,26 @@ function generateRequestId(): string {
   return `req_${Date.now()}_${crypto.randomBytes(4).toString('hex')}`;
 }
 
-function getClientIp(headers: Record<string, string | undefined>): string {
-  const forwarded = headers['x-forwarded-for'] || headers['client-ip'] || headers['x-real-ip'];
+function getHeaderCaseInsensitive(
+  headers: Record<string, string | undefined>,
+  name: string
+): string | undefined {
+  const lower = name.toLowerCase();
+  for (const [k, v] of Object.entries(headers || {})) {
+    if (k.toLowerCase() === lower && v) return v;
+  }
+  return undefined;
+}
+
+export function getNetlifyClientIp(headers: Record<string, string | undefined>): string {
+  // Prefer Netlify platform-injected peer IP header (cannot be forged by external clients)
+  const nfIp = getHeaderCaseInsensitive(headers, 'x-nf-client-connection-ip');
+  if (nfIp) return nfIp.trim();
+  const clientIp = getHeaderCaseInsensitive(headers, 'client-ip');
+  if (clientIp) return clientIp.trim();
+  const realIp = getHeaderCaseInsensitive(headers, 'x-real-ip');
+  if (realIp) return realIp.trim();
+  const forwarded = getHeaderCaseInsensitive(headers, 'x-forwarded-for');
   if (forwarded) {
     return forwarded.split(',')[0].trim();
   }
@@ -36,14 +54,14 @@ function getClientIp(headers: Record<string, string | undefined>): string {
 const SECURITY_HEADERS = {
   'Content-Type': 'application/json; charset=utf-8',
   'X-Content-Type-Options': 'nosniff',
-  'X-Frame-Options': 'SAMEORIGIN',
+  'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'strict-origin-when-cross-origin',
   'Cache-Control': 'no-store, no-cache, must-revalidate, private',
 };
 
 export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
   const requestId = generateRequestId();
-  const clientIp = getClientIp(event.headers);
+  const clientIp = getNetlifyClientIp(event.headers);
 
   // 1. Health/Diagnostic GET check
   if (event.httpMethod === 'GET') {
@@ -52,10 +70,7 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
       headers: SECURITY_HEADERS,
       body: JSON.stringify({
         status: 'ready',
-        model: GEMINI_MODEL,
-        provider: '@google/genai',
         circuitBreaker: circuitBreaker.isOpen() ? 'tripped' : 'closed',
-        cacheEntries: jobMatchCache.size(),
       }),
     };
   }
@@ -144,6 +159,20 @@ export async function handler(event: NetlifyEvent): Promise<NetlifyResponse> {
     let rawBody = event.body;
     if (event.isBase64Encoded) {
       rawBody = Buffer.from(event.body, 'base64').toString('utf-8');
+    }
+
+    const maxBodyBytes = LIMITS.MAX_RESUME_PAYLOAD_BYTES + 32 * 1024;
+    if (Buffer.byteLength(rawBody, 'utf8') > maxBodyBytes) {
+      return {
+        statusCode: 413,
+        headers: SECURITY_HEADERS,
+        body: JSON.stringify({
+          success: false,
+          error: 'PAYLOAD_TOO_LARGE',
+          message: 'Payload too large. Please reduce the size of your resume or job description.',
+          requestId,
+        }),
+      };
     }
 
     let parsedBody: any;

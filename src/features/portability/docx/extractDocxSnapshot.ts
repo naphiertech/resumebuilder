@@ -1,5 +1,5 @@
 import JSZip from 'jszip';
-import { SnapshotExtractionResult } from '../types';
+import { SnapshotExtractionResult, MAX_SNAPSHOT_SIZE_BYTES } from '../types';
 import { validateResumeSnapshot } from '../validator';
 import { DOCX_SNAPSHOT_ENTRY_PATH } from './embedDocxSnapshot';
 
@@ -59,7 +59,34 @@ export async function extractResumeSnapshotFromDocx(
       };
     }
 
-    const snapshotRawJson = await targetFile.async('string');
+    const declaredSize = (targetFile as any)._data?.uncompressedSize;
+    if (typeof declaredSize === 'number' && declaredSize > MAX_SNAPSHOT_SIZE_BYTES) {
+      return {
+        isApplicationExport: true,
+        sourceFormat: 'docx',
+        validationResult: {
+          valid: false,
+          reason: 'oversized',
+          error: `Embedded DOCX snapshot exceeds maximum safety size (${MAX_SNAPSHOT_SIZE_BYTES} bytes).`,
+        },
+        error: 'Embedded DOCX snapshot exceeds maximum safety size.',
+      };
+    }
+
+    const snapshotBytes = await targetFile.async('uint8array');
+    if (snapshotBytes.byteLength > MAX_SNAPSHOT_SIZE_BYTES) {
+      return {
+        isApplicationExport: true,
+        sourceFormat: 'docx',
+        validationResult: {
+          valid: false,
+          reason: 'oversized',
+          error: `Embedded DOCX snapshot exceeds maximum safety size (${MAX_SNAPSHOT_SIZE_BYTES} bytes).`,
+        },
+        error: 'Embedded DOCX snapshot exceeds maximum safety size.',
+      };
+    }
+    const snapshotRawJson = new TextDecoder('utf-8').decode(snapshotBytes);
 
     let parsed: any;
     try {

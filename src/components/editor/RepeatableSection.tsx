@@ -25,6 +25,7 @@ interface SortableItemCardProps {
   title: string;
   subtitle?: string;
   meta?: string;
+  errorCount?: number;
   isExpandedDefault?: boolean;
   onDuplicate: () => void;
   onDelete: () => void;
@@ -36,6 +37,7 @@ const SortableItemCard: React.FC<SortableItemCardProps> = ({
   title,
   subtitle,
   meta,
+  errorCount = 0,
   isExpandedDefault = false,
   onDuplicate,
   onDelete,
@@ -61,7 +63,9 @@ const SortableItemCard: React.FC<SortableItemCardProps> = ({
       data-open={isExpanded ? 'true' : 'false'}
       data-dragging={isDragging ? 'true' : 'false'}
       className={`t-acc border rounded-lg transition-[border-color,background-color,box-shadow] duration-150 ${
-        isExpanded
+        errorCount > 0
+          ? 'bg-background border-red-400 dark:border-red-700/70'
+          : isExpanded
           ? 'bg-background border-gray-300 dark:border-gray-400/50 shadow-bryl-card'
           : 'bg-gray-50/60 dark:bg-gray-800/30 border-gray-200 hover:border-gray-300'
       }`}
@@ -87,9 +91,16 @@ const SortableItemCard: React.FC<SortableItemCardProps> = ({
             onClick={() => setIsExpanded(!isExpanded)}
           >
             <div className="flex items-baseline justify-between gap-1.5">
-              <h4 className="text-xs font-semibold text-ink truncate">
-                {title || '(Untitled Entry)'}
-              </h4>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h4 className="text-xs font-semibold text-ink truncate">
+                  {title || '(Untitled Entry)'}
+                </h4>
+                {errorCount > 0 && (
+                  <span className="font-mono text-[9px] uppercase px-1 py-0.2 rounded bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 font-semibold shrink-0">
+                    {errorCount} {errorCount === 1 ? 'issue' : 'issues'}
+                  </span>
+                )}
+              </div>
               {meta && (
                 <span className="font-mono text-[10px] text-gray-400 shrink-0 ml-1">
                   {meta}
@@ -177,7 +188,7 @@ export interface RepeatableSectionProps<T extends { id: string }> {
   onReorder: (startIndex: number, endIndex: number) => void;
   onDuplicate: (id: string) => void;
   onDelete: (id: string) => void;
-  getSummary: (item: T) => { title: string; subtitle?: string; meta?: string };
+  getSummary: (item: T) => { title: string; subtitle?: string; meta?: string; errorCount?: number };
   renderForm: (item: T, index: number) => React.ReactNode;
   emptyMessage?: string;
   onAdd?: () => void;
@@ -257,6 +268,7 @@ export function RepeatableSection<T extends { id: string }>({
                 title={summary.title}
                 subtitle={summary.subtitle}
                 meta={summary.meta}
+                errorCount={summary.errorCount}
                 isExpandedDefault={false}
                 onDuplicate={() => onDuplicate(item.id)}
                 onDelete={() => onDelete(item.id)}

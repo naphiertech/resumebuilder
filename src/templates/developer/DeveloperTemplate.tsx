@@ -9,6 +9,7 @@ import {
 } from '../../features/resume/types/resume';
 import { formatResumeDate, formatResumeDateRange } from '../../features/resume/utils/dateUtils';
 import { resolveSemanticHref } from '../../features/resume/utils/linkUtils';
+import { sanitizePhotoDataUrl } from '../../features/resume/utils/photoUtils';
 
 interface DeveloperTemplateProps {
   data: ResumeData;
@@ -269,13 +270,14 @@ export const DeveloperTemplate: React.FC<DeveloperTemplateProps> = ({
               : null,
           ].filter((item): item is NonNullable<typeof item> => item !== null);
 
-          const photoBox = personalInfo.photoDataUrl ? (
+          const safePhotoUrl = sanitizePhotoDataUrl(personalInfo.photoDataUrl);
+          const photoBox = safePhotoUrl ? (
             <div
               className="shrink-0 bg-white overflow-hidden self-center"
               style={{ width: '154px', height: '154px' }}
             >
               <img
-                src={personalInfo.photoDataUrl}
+                src={safePhotoUrl}
                 alt={personalInfo.fullName ? `${personalInfo.fullName} 2x2 photo` : 'Applicant 2x2 photo'}
                 className="w-full h-full object-cover block"
               />

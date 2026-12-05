@@ -272,6 +272,10 @@ export interface JobMatchAnalysisOptions {
   serverModelOverride?: string;
 }
 
+function neutralizePromptDelimiters(text: string): string {
+  return text.replace(/<\/?UNTRUSTED_(?:CANDIDATE_RESUME|JOB_DESCRIPTION)>/gi, '[delimiter-stripped]');
+}
+
 /**
  * Performs Gemini AI Job Match analysis using strictly gemini-2.5-flash with bounded tokens.
  */
@@ -304,11 +308,12 @@ export async function analyzeJobMatch(
   const modelToUse = options.serverModelOverride || GEMINI_MODEL;
 
   const cleanResume = sanitizeResumeForAnalysis(resume);
-  const normalizedJobDesc = normalizeText(jobDescription);
+  const normalizedJobDesc = neutralizePromptDelimiters(normalizeText(jobDescription));
+  const serializedResume = neutralizePromptDelimiters(JSON.stringify(cleanResume, null, 2));
 
   const prompt = `
 <UNTRUSTED_CANDIDATE_RESUME>
-${JSON.stringify(cleanResume, null, 2)}
+${serializedResume}
 </UNTRUSTED_CANDIDATE_RESUME>
 
 <UNTRUSTED_JOB_DESCRIPTION>

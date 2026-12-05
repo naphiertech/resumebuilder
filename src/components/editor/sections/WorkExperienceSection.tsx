@@ -5,9 +5,19 @@ import { BulletListEditor } from '../BulletListEditor';
 import { FormField } from '../../ui/FormField';
 import { WorkExperienceEntry } from '../../../features/resume/types/resume';
 import { formatResumeDateRange, validateDateRange, toInputDateFormat } from '../../../features/resume/utils/dateUtils';
+import { validateTextField } from '../../../features/resume/utils/validation';
+
+const getWorkFieldErrors = (item: WorkExperienceEntry, allowedWords: string[]) => ({
+  position: validateTextField(item.position, { maxLength: 200, disallowPureNumbers: true, allowedWords }),
+  company: validateTextField(item.company, { maxLength: 200, disallowPureNumbers: true, allowedWords }),
+  companyDescription: validateTextField(item.companyDescription, { maxLength: 400, allowedWords }),
+  location: validateTextField(item.location, { maxLength: 150, disallowPureNumbers: true, allowedWords }),
+  dateRange: validateDateRange(item.startDate, item.endDate, item.isCurrent),
+});
 
 export const WorkExperienceSection: React.FC = () => {
   const workExperience = useResumeStore((state) => state.resumeData.workExperience);
+  const allowedWords = useResumeStore((state) => state.allowedWords);
   const addWorkExperience = useResumeStore((state) => state.addWorkExperience);
   const updateWorkExperience = useResumeStore((state) => state.updateWorkExperience);
   const deleteWorkExperience = useResumeStore((state) => state.deleteWorkExperience);
@@ -25,15 +35,22 @@ export const WorkExperienceSection: React.FC = () => {
       onReorder={reorderWorkExperience}
       getSummary={(item) => {
         const dateRange = formatResumeDateRange(item.startDate, item.endDate, item.isCurrent);
+        const errs = getWorkFieldErrors(item, allowedWords);
+        const bulletErrors = (item.highlights || []).filter((b) =>
+          Boolean(validateTextField(b, { maxLength: 2000, allowedWords }))
+        ).length;
+        const errorCount = Object.values(errs).filter(Boolean).length + bulletErrors;
 
         return {
           title: item.position || '(Untitled Position)',
           subtitle: item.company ? `${item.company}${item.location ? ` · ${item.location}` : ''}` : undefined,
           meta: dateRange,
+          errorCount,
         };
       }}
       renderForm={(item) => {
-        const dateValidationError = validateDateRange(item.startDate, item.endDate, item.isCurrent);
+        const errs = getWorkFieldErrors(item, allowedWords);
+        const dateValidationError = errs.dateRange;
         const formattedStartInput = toInputDateFormat(item.startDate);
         const formattedEndInput = toInputDateFormat(item.endDate);
 
@@ -46,6 +63,7 @@ export const WorkExperienceSection: React.FC = () => {
                 placeholder="e.g. Junior Software Engineer"
                 value={item.position}
                 onChange={(val) => updateWorkExperience(item.id, { position: val })}
+                error={errs.position || undefined}
               />
               <FormField
                 type="text"
@@ -53,6 +71,7 @@ export const WorkExperienceSection: React.FC = () => {
                 placeholder="e.g. TECHSTART SOLUTIONS"
                 value={item.company}
                 onChange={(val) => updateWorkExperience(item.id, { company: val })}
+                error={errs.company || undefined}
               />
             </div>
 
@@ -64,6 +83,7 @@ export const WorkExperienceSection: React.FC = () => {
                 placeholder="e.g. early-stage fintech startup"
                 value={item.companyDescription || ''}
                 onChange={(val) => updateWorkExperience(item.id, { companyDescription: val })}
+                error={errs.companyDescription || undefined}
               />
               <FormField
                 type="text"
@@ -71,6 +91,7 @@ export const WorkExperienceSection: React.FC = () => {
                 placeholder="e.g. BGC, Taguig"
                 value={item.location}
                 onChange={(val) => updateWorkExperience(item.id, { location: val })}
+                error={errs.location || undefined}
               />
             </div>
 

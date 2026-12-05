@@ -6,10 +6,11 @@ export interface InputProps extends InputHTMLAttributes<HTMLInputElement> {
   label?: string;
   error?: string;
   helperText?: string;
+  errorAction?: { label: string; onClick: () => void };
 }
 
 export const Input = forwardRef<HTMLInputElement, InputProps>(
-  ({ className, label, error, helperText, id, ...props }, ref) => {
+  ({ className, label, error, helperText, errorAction, id, ...props }, ref) => {
     const inputId = id || props.name;
 
     return (
@@ -38,7 +39,20 @@ export const Input = forwardRef<HTMLInputElement, InputProps>(
         {helperText && !error && (
           <p className="text-[10px] text-gray-400">{helperText}</p>
         )}
-        {error && <p className="text-[10px] text-red-500 font-medium">{error}</p>}
+        {error && (
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <p className="text-[10px] text-red-500 font-medium">{error}</p>
+            {errorAction && (
+              <button
+                type="button"
+                onClick={errorAction.onClick}
+                className="font-mono text-[9.5px] px-1.5 py-0.5 rounded border border-gray-300 dark:border-gray-700 bg-background hover:border-ink text-ink transition-colors shrink-0"
+              >
+                {errorAction.label}
+              </button>
+            )}
+          </div>
+        )}
       </div>
     );
   }

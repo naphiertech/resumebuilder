@@ -29,6 +29,8 @@ import { GripVertical, Copy, Trash2, Settings } from 'lucide-react';
 interface CustomSectionAccordionProps {
   section: CustomSection;
   numberPrefix: string;
+  errorCount?: number;
+  entryErrorCounts?: Record<string, number>;
   dragHandleProps?: {
     attributes?: any;
     listeners?: any;
@@ -40,11 +42,13 @@ interface SortableCustomEntryProps {
   entry: CustomSectionEntry;
   section: CustomSection;
   index: number;
+  errorCount?: number;
 }
 
 const SortableCustomEntry: React.FC<SortableCustomEntryProps> = ({
   entry,
   section,
+  errorCount = 0,
 }) => {
   const [isOpen, setIsOpen] = useState(false);
   const {
@@ -88,6 +92,8 @@ const SortableCustomEntry: React.FC<SortableCustomEntryProps> = ({
       className={`t-acc border rounded-lg bg-background transition-[border-color,box-shadow,opacity] duration-150 ${
         isDragging
           ? 'border-ink shadow-md opacity-90'
+          : errorCount > 0
+          ? 'border-red-400 dark:border-red-700/70'
           : 'border-gray-200 hover:border-gray-300 dark:hover:border-gray-700'
       }`}
     >
@@ -110,9 +116,16 @@ const SortableCustomEntry: React.FC<SortableCustomEntryProps> = ({
             onClick={() => setIsOpen(!isOpen)}
           >
             <div className="flex items-baseline justify-between gap-1.5">
-              <h4 className="text-xs font-semibold text-ink truncate">
-                {titleSummary}
-              </h4>
+              <div className="flex items-center gap-1.5 min-w-0">
+                <h4 className="text-xs font-semibold text-ink truncate">
+                  {titleSummary}
+                </h4>
+                {errorCount > 0 && (
+                  <span className="font-mono text-[9px] uppercase px-1 py-0.2 rounded bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 font-semibold shrink-0">
+                    {errorCount} {errorCount === 1 ? 'issue' : 'issues'}
+                  </span>
+                )}
+              </div>
               {dateValue && (
                 <span className="font-mono text-[10px] text-gray-400 shrink-0 ml-1">
                   {dateValue}
@@ -182,6 +195,8 @@ const SortableCustomEntry: React.FC<SortableCustomEntryProps> = ({
 export const CustomSectionAccordion: React.FC<CustomSectionAccordionProps> = ({
   section,
   numberPrefix,
+  errorCount = 0,
+  entryErrorCounts,
   dragHandleProps,
   isDragging,
 }) => {
@@ -232,6 +247,7 @@ export const CustomSectionAccordion: React.FC<CustomSectionAccordionProps> = ({
         numberPrefix={numberPrefix}
         title={section.title}
         itemCount={section.entries.length}
+        errorCount={errorCount}
         isOpenDefault={true}
         onAddItem={() => addCustomSectionEntry(section.id)}
         dragHandleProps={dragHandleProps}
@@ -281,6 +297,7 @@ export const CustomSectionAccordion: React.FC<CustomSectionAccordionProps> = ({
                     entry={entry}
                     section={section}
                     index={index}
+                    errorCount={entryErrorCounts?.[entry.id] || 0}
                   />
                 ))}
               </div>

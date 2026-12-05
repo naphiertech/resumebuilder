@@ -10,6 +10,7 @@ import {
 } from '../../../features/resume/types/customSection';
 import { Plus, Trash2, Check, Sparkles, Sliders } from 'lucide-react';
 import { generateId } from '../../../features/resume/utils/idGenerator';
+import { validateTextField } from '../../../features/resume/utils/validation';
 
 interface AddSectionModalProps {
   isOpen: boolean;
@@ -77,9 +78,14 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
     setFields(fields.filter((f) => f.id !== id));
   };
 
+  const titleError = validateTextField(title, { maxLength: 120, disallowPureNumbers: true });
+  const hasFieldLabelErrors = fields.some((f) =>
+    Boolean(validateTextField(f.label, { maxLength: 80, disallowPureNumbers: true }))
+  );
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!title.trim()) return;
+    if (!title.trim() || titleError || hasFieldLabelErrors) return;
 
     const currentPreset = CUSTOM_SECTION_PRESETS.find((p) => p.id === selectedPresetId);
 
@@ -135,6 +141,7 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
             value={title}
             onChange={(val) => setTitle(val)}
             placeholder="e.g. Awards, Publications, Certifications"
+            error={titleError || undefined}
             required
           />
         </div>
@@ -232,7 +239,7 @@ export const AddSectionModal: React.FC<AddSectionModalProps> = ({
             type="submit"
             variant="primary"
             size="sm"
-            disabled={!title.trim() || fields.length === 0}
+            disabled={!title.trim() || fields.length === 0 || Boolean(titleError) || hasFieldLabelErrors}
             icon={<Sparkles className="w-3.5 h-3.5" />}
             className="h-8 text-xs"
           >

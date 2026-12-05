@@ -1,14 +1,19 @@
 import * as pdfjsLib from 'pdfjs-dist/legacy/build/pdf.mjs';
 import { LayoutToken } from '../types';
 
-// Configure PDF.js worker for browser execution
+// Configure locally bundled PDF.js worker for browser execution (no unpinned external CDN)
 if (typeof window !== 'undefined') {
   try {
-    pdfjsLib.GlobalWorkerOptions.workerSrc = `https://unpkg.com/pdfjs-dist@${pdfjsLib.version}/legacy/build/pdf.worker.min.mjs`;
+    pdfjsLib.GlobalWorkerOptions.workerSrc = new URL(
+      '../../../../node_modules/pdfjs-dist/legacy/build/pdf.worker.min.mjs',
+      import.meta.url
+    ).toString();
   } catch (e) {
     console.warn('Could not set workerSrc for PDF.js:', e);
   }
 }
+
+const MAX_PDF_PAGES = 100;
 
 export interface PdfExtractionResult {
   tokens: LayoutToken[];
@@ -44,7 +49,7 @@ export async function extractPdfTokens(
   });
 
   const pdfDocument = await loadingTask.promise;
-  const numPages = pdfDocument.numPages;
+  const numPages = Math.min(pdfDocument.numPages, MAX_PDF_PAGES);
   const allTokens: LayoutToken[] = [];
   const pageDimensions: { page: number; width: number; height: number }[] = [];
   let totalChars = 0;

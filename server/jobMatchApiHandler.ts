@@ -12,13 +12,15 @@ import { JobMatchResponse } from './types';
  * Extracts client IP address safely from headers or socket.
  */
 function getClientIp(req: IncomingMessage): string {
-  const forwarded = req.headers['x-forwarded-for'];
-  if (typeof forwarded === 'string') {
-    return forwarded.split(',')[0].trim();
-  }
-  const realIp = req.headers['x-real-ip'];
-  if (typeof realIp === 'string') {
-    return realIp.trim();
+  if (process.env.TRUST_PROXY === 'true') {
+    const forwarded = req.headers['x-forwarded-for'];
+    if (typeof forwarded === 'string' && forwarded.trim()) {
+      return forwarded.split(',')[0].trim();
+    }
+    const realIp = req.headers['x-real-ip'];
+    if (typeof realIp === 'string' && realIp.trim()) {
+      return realIp.trim();
+    }
   }
   return req.socket.remoteAddress || '127.0.0.1';
 }
@@ -35,7 +37,7 @@ function generateRequestId(): string {
  */
 function applySecurityHeaders(res: ServerResponse): void {
   res.setHeader('X-Content-Type-Options', 'nosniff');
-  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('X-Frame-Options', 'DENY');
   res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, private');
 }
@@ -119,10 +121,7 @@ export async function handleJobMatchApiRequest(
     res.end(
       JSON.stringify({
         status: 'ready',
-        model: GEMINI_MODEL,
-        provider: '@google/genai',
         circuitBreaker: circuitBreaker.isOpen() ? 'tripped' : 'closed',
-        cacheEntries: jobMatchCache.size(),
       })
     );
     return;

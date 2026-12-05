@@ -20,11 +20,13 @@ import { initialResume } from '../data/initialResume';
 import { emptyResume } from '../data/emptyResume';
 import { generateId } from '../utils/idGenerator';
 import { PaperSizeId, isValidPaperSizeId } from '../utils/paperSize';
+import { sanitizePhotoDataUrl } from '../utils/photoUtils';
 
 const STORAGE_KEY = 'visual_resume_builder_data_v2';
 const THEME_STORAGE_KEY = 'resume_builder_theme';
 const TEMPLATE_STORAGE_KEY = 'resume_builder_template_v1';
 const PAPER_SIZE_STORAGE_KEY = 'resume_builder_paper_size_v1';
+const ALLOWED_WORDS_STORAGE_KEY = 'resume_builder_allowed_words_v1';
 
 const VALID_TEMPLATE_IDS = new Set<TemplateId>(['developer', 'professional-standard']);
 
@@ -49,6 +51,8 @@ interface ResumeStoreState {
   // UI States
   activeTemplateId: TemplateId;
   paperSize: PaperSizeId;
+  allowedWords: string[];
+  allowValidationWord: (word: string) => void;
   zoomLevel: number;
   focusMode: boolean;
   theme: 'light' | 'dark';
@@ -153,6 +157,14 @@ const getInitialResumeData = (): ResumeData => {
           }
           if (!parsed.customSections || typeof parsed.customSections !== 'object') {
             parsed.customSections = {};
+          }
+          if (parsed.personalInfo.photoDataUrl !== undefined) {
+            const safePhoto = sanitizePhotoDataUrl(parsed.personalInfo.photoDataUrl);
+            if (safePhoto) {
+              parsed.personalInfo.photoDataUrl = safePhoto;
+            } else {
+              delete parsed.personalInfo.photoDataUrl;
+            }
           }
           return parsed;
         }
@@ -287,10 +299,38 @@ const ensureProfessionalStandardSections = (data: ResumeData): ResumeData => {
   };
 };
 
+const getInitialAllowedWords = (): string[] => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      const saved = localStorage.getItem(ALLOWED_WORDS_STORAGE_KEY);
+      if (saved) {
+        const parsed = JSON.parse(saved);
+        if (Array.isArray(parsed)) {
+          return parsed.filter((w): w is string => typeof w === 'string' && w.trim().length > 0).slice(0, 200);
+        }
+      }
+    }
+  } catch {
+    // fallback
+  }
+  return [];
+};
+
+const persistAllowedWordsToStorage = (words: string[]) => {
+  try {
+    if (typeof window !== 'undefined' && window.localStorage) {
+      localStorage.setItem(ALLOWED_WORDS_STORAGE_KEY, JSON.stringify(words));
+    }
+  } catch (e) {
+    console.error('Failed to save allowed words to localStorage', e);
+  }
+};
+
 export const useResumeStore = create<ResumeStoreState>((set, get) => {
   const rawInitialData = getInitialResumeData();
   const initialTemplateId = getInitialTemplateId();
   const initialPaperSize = getInitialPaperSize();
+  const initialAllowedWords = getInitialAllowedWords();
   const initialData =
     initialTemplateId === 'professional-standard'
       ? ensureProfessionalStandardSections(rawInitialData)
@@ -361,6 +401,7 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     canRedo: false,
     activeTemplateId: initialTemplateId,
     paperSize: initialPaperSize,
+    allowedWords: initialAllowedWords,
     zoomLevel: 1,
     focusMode: false,
     theme: initialTheme,
@@ -387,6 +428,17 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
       set({ paperSize });
     },
 
+    allowValidationWord: (word: string) => {
+      const cleaned = word.trim();
+      if (!cleaned) return;
+      const lower = cleaned.toLowerCase();
+      const current = get().allowedWords;
+      if (current.some((w) => w.toLowerCase() === lower)) return;
+      const next = [...current.slice(-199), cleaned];
+      persistAllowedWordsToStorage(next);
+      set({ allowedWords: next });
+    },
+
     importResume: (data: ResumeData, templateId?: string, paperSize?: string) => {
       const resolvedTemplate: TemplateId | undefined = isValidTemplateId(templateId)
         ? templateId
@@ -395,6 +447,11 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
         ? paperSize
         : undefined;
       const cloned: ResumeData = JSON.parse(JSON.stringify(data));
+      if (cloned.personalInfo?.photoDataUrl !== undefined) {
+        const safePhoto = sanitizePhotoDataUrl(cloned.personalInfo.photoDataUrl);
+        if (safePhoto) cloned.personalInfo.photoDataUrl = safePhoto;
+        else delete cloned.personalInfo.photoDataUrl;
+      }
       const finalData =
         (resolvedTemplate || get().activeTemplateId) === 'professional-standard'
           ? ensureProfessionalStandardSections(cloned)
@@ -502,7 +559,13 @@ export const useResumeStore = create<ResumeStoreState>((set, get) => {
     },
 
     loadResume: (data: ResumeData) => {
-      helperWithHistory(() => JSON.parse(JSON.stringify(data)), true);
+      const cloned: ResumeData = JSON.parse(JSON.stringify(data));
+      if (cloned.personalInfo?.photoDataUrl !== undefined) {
+        const safePhoto = sanitizePhotoDataUrl(cloned.personalInfo.photoDataUrl);
+        if (safePhoto) cloned.personalInfo.photoDataUrl = safePhoto;
+        else delete cloned.personalInfo.photoDataUrl;
+      }
+      helperWithHistory(() => cloned, true);
     },
 
     // Section Order Reordering (Body sections reordered; personal info fixed at top)

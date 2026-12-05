@@ -9,6 +9,7 @@ interface SectionAccordionProps {
   numberPrefix: string; // e.g. "01"
   title: string;
   itemCount?: number;
+  errorCount?: number;
   isOpenDefault?: boolean;
   onAddItem?: () => void;
   onClearSection?: () => void;
@@ -21,9 +22,11 @@ interface SectionAccordionProps {
 }
 
 export const SectionAccordion: React.FC<SectionAccordionProps> = ({
+  id,
   numberPrefix,
   title,
   itemCount,
+  errorCount = 0,
   isOpenDefault = true,
   onAddItem,
   onClearSection,
@@ -35,11 +38,14 @@ export const SectionAccordion: React.FC<SectionAccordionProps> = ({
 
   return (
     <div
+      id={`section-${id}`}
       data-open={isOpen ? 'true' : 'false'}
       data-dragging={isDragging ? 'true' : 'false'}
       className={`t-acc border rounded-xl overflow-hidden transition-[border-color,box-shadow,opacity] duration-150 ${
         isDragging
           ? 'border-ink/40 shadow-lg ring-1 ring-ink/20 opacity-95 bg-background z-20'
+          : errorCount > 0
+          ? 'border-red-300 dark:border-red-800/70 bg-background'
           : 'border-gray-200 bg-background hover:border-gray-300 dark:hover:border-gray-700'
       }`}
     >
@@ -80,6 +86,11 @@ export const SectionAccordion: React.FC<SectionAccordionProps> = ({
               <Badge size="xs" variant={itemCount > 0 ? 'default' : 'subtle'} className="ml-1">
                 {itemCount}
               </Badge>
+            )}
+            {errorCount > 0 && (
+              <span className="font-mono text-[9.5px] uppercase tracking-wider px-1.5 py-0.5 rounded bg-red-100 text-red-700 dark:bg-red-950/60 dark:text-red-300 font-semibold shrink-0">
+                {errorCount} {errorCount === 1 ? 'issue' : 'issues'}
+              </span>
             )}
           </div>
         </div>

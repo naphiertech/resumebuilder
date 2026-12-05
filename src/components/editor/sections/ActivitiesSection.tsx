@@ -5,9 +5,18 @@ import { BulletListEditor } from '../BulletListEditor';
 import { FormField } from '../../ui/FormField';
 import { ActivityEntry } from '../../../features/resume/types/resume';
 import { formatResumeDateRange, validateDateRange, toInputDateFormat } from '../../../features/resume/utils/dateUtils';
+import { validateTextField } from '../../../features/resume/utils/validation';
+
+const getActivityFieldErrors = (item: ActivityEntry, allowedWords: string[]) => ({
+  organization: validateTextField(item.organization, { maxLength: 200, disallowPureNumbers: true, allowedWords }),
+  location: validateTextField(item.location, { maxLength: 150, disallowPureNumbers: true, allowedWords }),
+  role: validateTextField(item.role, { maxLength: 200, disallowPureNumbers: true, allowedWords }),
+  dateRange: validateDateRange(item.startDate, item.endDate, item.isCurrent),
+});
 
 export const ActivitiesSection: React.FC = () => {
   const activities = useResumeStore((state) => state.resumeData.activities);
+  const allowedWords = useResumeStore((state) => state.allowedWords);
   const addActivity = useResumeStore((state) => state.addActivity);
   const updateActivity = useResumeStore((state) => state.updateActivity);
   const deleteActivity = useResumeStore((state) => state.deleteActivity);
@@ -25,15 +34,22 @@ export const ActivitiesSection: React.FC = () => {
       onReorder={reorderActivities}
       getSummary={(item) => {
         const dateRange = formatResumeDateRange(item.startDate, item.endDate, item.isCurrent);
+        const errs = getActivityFieldErrors(item, allowedWords);
+        const bulletErrors = (item.highlights || []).filter((b) =>
+          Boolean(validateTextField(b, { maxLength: 2000, allowedWords }))
+        ).length;
+        const errorCount = Object.values(errs).filter(Boolean).length + bulletErrors;
 
         return {
           title: item.organization || '(Untitled Organization)',
           subtitle: item.role ? `Role: ${item.role}` : undefined,
           meta: dateRange || item.location,
+          errorCount,
         };
       }}
       renderForm={(item) => {
-        const dateValidationError = validateDateRange(item.startDate, item.endDate, item.isCurrent);
+        const errs = getActivityFieldErrors(item, allowedWords);
+        const dateValidationError = errs.dateRange;
         const formattedStartInput = toInputDateFormat(item.startDate);
         const formattedEndInput = toInputDateFormat(item.endDate);
 
@@ -47,6 +63,7 @@ export const ActivitiesSection: React.FC = () => {
                   placeholder="e.g. GOOGLE DEVELOPER STUDENT CLUB (GDSC)"
                   value={item.organization}
                   onChange={(val) => updateActivity(item.id, { organization: val })}
+                  error={errs.organization || undefined}
                 />
               </div>
               <FormField
@@ -55,6 +72,7 @@ export const ActivitiesSection: React.FC = () => {
                 placeholder="e.g. Quezon City"
                 value={item.location}
                 onChange={(val) => updateActivity(item.id, { location: val })}
+                error={errs.location || undefined}
               />
             </div>
 
@@ -65,6 +83,7 @@ export const ActivitiesSection: React.FC = () => {
                 placeholder="e.g. Tech Lead"
                 value={item.role}
                 onChange={(val) => updateActivity(item.id, { role: val })}
+                error={errs.role || undefined}
               />
               <div className="space-y-1">
                 <div className="grid grid-cols-2 gap-1.5">

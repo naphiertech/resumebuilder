@@ -1,9 +1,16 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import { Input } from './Input';
 import { Textarea } from './Textarea';
 import { Select, SelectOption } from './Select';
 import { Checkbox } from './Checkbox';
 import { formatResumeDate } from '../../features/resume/utils/dateUtils';
+import {
+  detectGibberishDetailed,
+  filterNumberInput,
+  filterPhoneInput,
+  isBlockedGibberishPaste,
+} from '../../features/resume/utils/validation';
+import { useResumeStore } from '../../features/resume/store/resumeStore';
 
 export type FormFieldType =
   | 'text'
@@ -58,6 +65,36 @@ export const FormField: React.FC<FormFieldProps> = ({
   id,
 }) => {
   const fieldId = id || name;
+  const [pasteNotice, setPasteNotice] = useState<string | null>(null);
+  const allowedWords = useResumeStore((state) => state.allowedWords);
+  const allowValidationWord = useResumeStore((state) => state.allowValidationWord);
+
+  useEffect(() => {
+    if (!pasteNotice) return;
+    const timer = window.setTimeout(() => setPasteNotice(null), 3200);
+    return () => window.clearTimeout(timer);
+  }, [pasteNotice]);
+
+  const effectiveError = error || pasteNotice || undefined;
+  const textIssue =
+    error && (type === 'text' || type === 'textarea') && typeof value === 'string'
+      ? detectGibberishDetailed(value, allowedWords)
+      : null;
+  const allowWordAction = textIssue?.allowableWord
+    ? {
+        label: `Allow "${textIssue.allowableWord}"`,
+        onClick: () => allowValidationWord(textIssue.allowableWord!),
+      }
+    : undefined;
+
+  const handleTextPaste = (e: React.ClipboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
+    const pasted = e.clipboardData?.getData('text') ?? '';
+    const err = isBlockedGibberishPaste(pasted, allowedWords);
+    if (err) {
+      e.preventDefault();
+      setPasteNotice(`Blocked pasted gibberish: ${err}`);
+    }
+  };
 
   switch (type) {
     case 'textarea':
@@ -67,9 +104,14 @@ export const FormField: React.FC<FormFieldProps> = ({
           name={name}
           label={label}
           value={typeof value === 'string' ? value : ''}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setPasteNotice(null);
+            onChange(e.target.value);
+          }}
+          onPaste={handleTextPaste}
           placeholder={placeholder}
-          error={error}
+          error={effectiveError}
+          errorAction={allowWordAction}
           disabled={disabled}
           required={required}
           rows={rows}
@@ -118,15 +160,38 @@ export const FormField: React.FC<FormFieldProps> = ({
           id={fieldId}
           name={name}
           type="number"
+          inputMode="decimal"
           label={label}
           value={value !== undefined && value !== null ? value : ''}
+          onKeyDown={(e) => {
+            if (['e', 'E', '+'].includes(e.key)) {
+              e.preventDefault();
+              setPasteNotice('Numbers only.');
+            }
+          }}
+          onPaste={(e) => {
+            const pasted = e.clipboardData?.getData('text') ?? '';
+            const numeric = filterNumberInput(pasted);
+            if (!numeric && pasted.trim()) {
+              e.preventDefault();
+              setPasteNotice('Numbers only.');
+            }
+          }}
           onChange={(e) => {
+            setPasteNotice(null);
             const val = e.target.value;
-            onChange(val === '' ? '' : Number(val));
+            if (val === '') {
+              onChange('');
+              return;
+            }
+            const parsed = Number(val);
+            if (Number.isFinite(parsed)) {
+              onChange(parsed);
+            }
           }}
           placeholder={placeholder}
           helperText={helperText}
-          error={error}
+          error={effectiveError}
           disabled={disabled}
           required={required}
           min={min}
@@ -145,10 +210,13 @@ export const FormField: React.FC<FormFieldProps> = ({
           inputMode="email"
           label={label}
           value={typeof value === 'string' ? value : ''}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setPasteNotice(null);
+            onChange(e.target.value);
+          }}
           placeholder={placeholder || 'e.g. juan.delacruz@gmail.com'}
           helperText={helperText}
-          error={error}
+          error={effectiveError}
           disabled={disabled}
           required={required}
           className={className}
@@ -164,10 +232,38 @@ export const FormField: React.FC<FormFieldProps> = ({
           inputMode="tel"
           label={label}
           value={typeof value === 'string' ? value : ''}
-          onChange={(e) => onChange(e.target.value)}
+          onKeyDown={(e) => {
+            if (
+              e.key.length === 1 &&
+              !e.ctrlKey &&
+              !e.metaKey &&
+              !e.altKey &&
+              /[^0-9+\-()\s.]/.test(e.key)
+            ) {
+              e.preventDefault();
+              setPasteNotice('Numbers and phone symbols (+ - ( )) only.');
+            }
+          }}
+          onPaste={(e) => {
+            const pasted = e.clipboardData?.getData('text') ?? '';
+            const cleaned = filterPhoneInput(pasted);
+            if (!cleaned && pasted.trim()) {
+              e.preventDefault();
+              setPasteNotice('Phone field accepts numbers only.');
+            }
+          }}
+          onChange={(e) => {
+            const filtered = filterPhoneInput(e.target.value);
+            if (filtered !== e.target.value) {
+              setPasteNotice('Letters removed: phone numbers only.');
+            } else {
+              setPasteNotice(null);
+            }
+            onChange(filtered);
+          }}
           placeholder={placeholder || 'e.g. +63 917 123 4567'}
           helperText={helperText}
-          error={error}
+          error={effectiveError}
           disabled={disabled}
           required={required}
           className={className}
@@ -183,10 +279,13 @@ export const FormField: React.FC<FormFieldProps> = ({
           inputMode="url"
           label={label}
           value={typeof value === 'string' ? value : ''}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setPasteNotice(null);
+            onChange(e.target.value);
+          }}
           placeholder={placeholder || 'e.g. https://github.com/juandelacruz'}
           helperText={helperText}
-          error={error}
+          error={effectiveError}
           disabled={disabled}
           required={required}
           className={className}
@@ -235,10 +334,15 @@ export const FormField: React.FC<FormFieldProps> = ({
           type="text"
           label={label}
           value={typeof value === 'string' || typeof value === 'number' ? String(value) : ''}
-          onChange={(e) => onChange(e.target.value)}
+          onChange={(e) => {
+            setPasteNotice(null);
+            onChange(e.target.value);
+          }}
+          onPaste={handleTextPaste}
           placeholder={placeholder}
           helperText={helperText}
-          error={error}
+          error={effectiveError}
+          errorAction={allowWordAction}
           disabled={disabled}
           required={required}
           className={className}

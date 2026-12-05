@@ -5,11 +5,18 @@ import { processResumePhoto } from '../../../features/resume/utils/photoUtils';
 import { FormField } from '../../ui/FormField';
 import { Button } from '../../ui/Button';
 import { BulletListEditor } from '../BulletListEditor';
+import {
+  validateEmailField,
+  validatePhoneField,
+  validateTextField,
+  validateUrlField,
+} from '../../../features/resume/utils/validation';
 
 export const PersonalInfoSection: React.FC = () => {
   const personalInfo = useResumeStore((state) => state.resumeData.personalInfo);
   const setPersonalInfo = useResumeStore((state) => state.setPersonalInfo);
   const activeTemplateId = useResumeStore((state) => state.activeTemplateId);
+  const allowedWords = useResumeStore((state) => state.allowedWords);
 
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [isProcessingPhoto, setIsProcessingPhoto] = useState(false);
@@ -127,6 +134,7 @@ export const PersonalInfoSection: React.FC = () => {
         placeholder="e.g. JUAN DELA CRUZ"
         value={personalInfo.fullName}
         onChange={(val) => setPersonalInfo({ fullName: val })}
+        error={validateTextField(personalInfo.fullName, { maxLength: 120, disallowPureNumbers: true, allowedWords }) || undefined}
       />
 
       <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -136,6 +144,7 @@ export const PersonalInfoSection: React.FC = () => {
           placeholder="e.g. Quezon City, Metro Manila"
           value={personalInfo.location}
           onChange={(val) => setPersonalInfo({ location: val })}
+          error={validateTextField(personalInfo.location, { maxLength: 150, disallowPureNumbers: true, allowedWords }) || undefined}
         />
 
         <FormField
@@ -144,6 +153,7 @@ export const PersonalInfoSection: React.FC = () => {
           placeholder="e.g. +63 917 123 4567"
           value={personalInfo.phone}
           onChange={(val) => setPersonalInfo({ phone: val })}
+          error={validatePhoneField(personalInfo.phone) || undefined}
         />
       </div>
 
@@ -154,6 +164,7 @@ export const PersonalInfoSection: React.FC = () => {
           placeholder="e.g. juan.delacruz@gmail.com"
           value={personalInfo.email}
           onChange={(val) => setPersonalInfo({ email: val })}
+          error={validateEmailField(personalInfo.email) || undefined}
         />
 
         <FormField
@@ -162,6 +173,7 @@ export const PersonalInfoSection: React.FC = () => {
           placeholder="e.g. https://linkedin.com/in/juandelacruz"
           value={personalInfo.linkedin}
           onChange={(val) => setPersonalInfo({ linkedin: val })}
+          error={validateUrlField(personalInfo.linkedin) || undefined}
         />
       </div>
 
@@ -171,6 +183,7 @@ export const PersonalInfoSection: React.FC = () => {
         placeholder="e.g. https://github.com/juandelacruz"
         value={personalInfo.github}
         onChange={(val) => setPersonalInfo({ github: val })}
+        error={validateUrlField(personalInfo.github) || undefined}
       />
 
       {activeTemplateId === 'professional-standard' ? (

@@ -22,6 +22,7 @@ import {
 import { formatResumeDate, formatResumeDateRange } from '../../../features/resume/utils/dateUtils';
 import { resolveSemanticHref } from '../../../features/resume/utils/linkUtils';
 import { PaperSizeId, getPaperSizeSpec } from '../../../features/resume/utils/paperSize';
+import { sanitizePhotoDataUrl } from '../../../features/resume/utils/photoUtils';
 
 const styles = StyleSheet.create({
   page: {
@@ -482,7 +483,8 @@ export const DeveloperPdfDocument: React.FC<DeveloperPdfDocumentProps> = ({
             );
           };
 
-          const hasPhoto = Boolean(personalInfo.photoDataUrl);
+          const safePhotoUrl = sanitizePhotoDataUrl(personalInfo.photoDataUrl);
+          const hasPhoto = Boolean(safePhotoUrl);
           const hasHeaderText =
             Boolean(personalInfo.fullName?.trim()) ||
             headerBullets.length > 0 ||
@@ -493,9 +495,9 @@ export const DeveloperPdfDocument: React.FC<DeveloperPdfDocumentProps> = ({
           return (
             <View key="section-personal" style={styles.proHeaderWrap}>
               <View style={styles.proHeaderRow}>
-                {hasPhoto && personalInfo.photoDataUrl ? (
+                {safePhotoUrl ? (
                   <View style={styles.proPhotoFrame}>
-                    <Image src={personalInfo.photoDataUrl} style={styles.photoImage} />
+                    <Image src={safePhotoUrl} style={styles.photoImage} />
                   </View>
                 ) : null}
 

@@ -94,6 +94,20 @@ export async function processResumePhoto(file: File): Promise<string> {
   }
 }
 
+const SAFE_IMAGE_DATA_URL_RE = /^data:image\/(jpeg|jpg|png);base64,([A-Za-z0-9+/=]+)$/i;
+const MAX_SAFE_PHOTO_CHARS = 250_000;
+
+/**
+ * Validates and sanitizes an embedded photo URL so untrusted imports or storage
+ * entries can only supply bounded inline base64 JPEG/PNG images (never remote URLs or SVG scripts).
+ */
+export function sanitizePhotoDataUrl(raw?: unknown): string | undefined {
+  if (typeof raw !== 'string') return undefined;
+  const trimmed = raw.trim();
+  if (!trimmed || trimmed.length > MAX_SAFE_PHOTO_CHARS) return undefined;
+  return SAFE_IMAGE_DATA_URL_RE.test(trimmed) ? trimmed : undefined;
+}
+
 /**
  * Decodes a base64 image data URL into raw bytes + DOCX-supported format.
  * Works identically in browser runtimes and Node.js test scripts.
@@ -101,9 +115,10 @@ export async function processResumePhoto(file: File): Promise<string> {
 export function dataUrlToImageBytes(
   dataUrl?: string
 ): { bytes: Uint8Array; type: 'jpg' | 'png' } | null {
-  if (!dataUrl || typeof dataUrl !== 'string') return null;
+  const safeUrl = sanitizePhotoDataUrl(dataUrl);
+  if (!safeUrl) return null;
 
-  const match = dataUrl.match(/^data:image\/(jpeg|jpg|png);base64,(.+)$/i);
+  const match = safeUrl.match(SAFE_IMAGE_DATA_URL_RE);
   if (!match) return null;
 
   const mimeSubtype = match[1].toLowerCase();
